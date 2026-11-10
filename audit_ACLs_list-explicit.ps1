@@ -1,0 +1,136 @@
+# NOTE: outputs are UTF-8 encoded to ensure they read correctly in File Explorer's preview pane
+# NOTE: Permission and header acronyms can be defined here: https://learn.microsoft.com/en-us/windows/win32/secauthz/ace-strings or here: https://uwconnect.uw.edu/it?id=kb_article_view&sysparm_article=KB0034194
+
+# take user inputs
+param (
+        # require params and validate that directory paths actually exists
+        [Parameter(Mandatory=$true)]
+        [ValidateScript({Test-Path $_ -PathType Container})]
+        [string]$Test_root_folder, # topmost folder to recursively get ACLs of
+        [Parameter(Mandatory=$true)]
+        [ValidateScript({Test-Path $_ -PathType Container})]
+        [string]$Report_folder # folder to deposit reports in
+)
+# resolve input paths
+$test_folder_full = "\\?\$((Convert-Path -Path $Test_root_folder) -replace '(.*)\\$', '$1')"
+$report_folder_full = "\\?\$((Convert-Path -Path $Report_folder) -replace '(?<!\\)$', '$1\')"
+
+# resolve output paths
+$current_timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+$current_timestamp_filename = Get-Date $current_timestamp -Format "yyyyMMdd_HHmmss"
+$raw_save_file = $report_folder_full + "backup_ACLs_${current_timestamp_filename}_raw.txt"
+$interpreted_save_file = $raw_save_file -replace "raw", "only-explicit"
+
+# define common regex patterns
+$test_leaf = Split-Path -Path $test_folder_full -Leaf
+$test_leaf_pattern = [regex]::Escape($test_leaf)
+
+# create tracking objects
+$total_path_count = 0
+$processed_path_count = 0
+$result_path_count = 0
+$result_object_count = 0
+$stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+
+# read raw perms and write restorable save file
+Write-Host "  Indexing all ACLs. Sit tight, this may take a sec..."
+
+icacls $test_folder_full /save $raw_save_file /T /C | ForEach-Object { $total_path_count++ }
+
+Write-Host "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $total_path_count Paths Scanned" -ForegroundColor Green
+Write-Host "  Isolating explicit permissions..."
+
+# create filtered explicit-perm only reference
+"This report isolates all explicit ACL perms at or under the root path.`r`n(For human reference and audit use, not for command line ACL restoration)`r`n`r`n----------------`r`n`r`nRoot Path:  $($test_folder_full -replace '\\\\\?\\', '')`r`nGenerated:  $current_timestamp`r`n`r`n----------------" |
+Set-Content -LiteralPath $interpreted_save_file -Encoding utf8
+
+# label each object type and group by path
+# (Get-Content -LiteralPath $raw_save_file -Encoding unicode) -replace '([a-zA-Z]+:[a-zA-Z]+)\(', ("Header:  " + '$1' + "`r`nObject:  (") -replace "\)\(", ")`r`nObject:  (" -split "`r`n"  -replace $test_leaf_pattern, "Path:    $test_leaf_pattern" |
+Get-Content -LiteralPath $raw_save_file -Encoding unicode |
+# label and split lines (note that SACLs are split later, near the end)
+ForEach-Object {
+    $_ -replace '([a-zA-Z]+:[a-zA-Z]+)\(', ("Header:  " + '$1' + "`r`nObject:  (") -replace "\)\(", ")`r`nObject:  (" -split "`r`n"  -replace $test_leaf_pattern, "Path:    $test_leaf_pattern"
+} |
+Select-String -Pattern 'Object:  \(A;.*ID.*;' -NotMatch | # minor speedup by removing known nonmatches
+# isolate paths carrying objects with explicit permissions
+ForEach-Object -Begin {
+    # explicit permission grouping variables
+    $has_started = $false
+    $current_group = New-Object System.Collections.Generic.List[string]
+} -Process {
+    # reset group loop when path line found
+    if ($_ -like "Path:*") {
+        # after first loop, always reset on path, but only flush to pipe if an object had explicit permissions
+        if ($has_started) {
+            if ($current_group.Count -gt 2) {
+                $current_group.ToArray() # comma prefix flushes as single object
+                $result_path_count++
+                # update status timer
+                # Write-Host -NoNewLine "`rElapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Paths Affected Out Of $processed_path_count Paths Checked"
+            }
+            $current_group.Clear()
+        # first path shouldn't trigger flush
+        } else {
+            $has_started = $true
+        }
+        $current_group.Add(("`r`n" + $_))
+        $processed_path_count++
+    # process header normally
+    } elseif ($_ -like "Header:*") {
+        $current_group.Add($_)
+    # if line is of type object and has an explicit perm, flag a hit
+    } elseif ($_ -like "Object:*") {
+        $current_group.Add($_)
+        $result_object_count++
+    }
+
+    # Write-Host "$processed_path_count | $_"
+    # update progress note semiregularly
+    if ($processed_path_count % 5000 -eq 0) {
+        Write-Host -NoNewLine "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Affected Paths Found | $processed_path_count/$total_path_count Paths Processed | $(($processed_path_count / $total_path_count).ToString("P")) Done |" -ForegroundColor Green
+        # Write-Host -NoNewline "`r$processed_path_count" -ForegroundColor Green
+    }
+} -End {
+    $processed_path_count++ # fencepost
+} |
+ForEach-Object -Begin {
+    # cache table for security lookups
+    $sid_given_names = @{}
+} -Process {
+    # pass paths and headers through
+    if ($_ -notlike "Object:*") {
+        $_
+    } else {
+        $sid = $_ -replace '.*;(.*)\).*', '$1'
+        # read cache
+        if ($sid_given_names.ContainsKey($sid)) {
+            $object_name = $sid_given_names[$sid]
+        # write cache
+        } else {
+            try {
+                $object_name = (New-Object System.Security.Principal.SecurityIdentifier($sid)).Translate([System.Security.Principal.NTAccount]).Value
+            } catch [System.Security.Principal.IdentityNotMappedException] {
+                $object_name = "OBJECT DELETED"
+            } catch {
+                $object_name = "UNTRANSLATEABLE UNKNOWN: $sid"
+            }
+            $sid_given_names[$sid] = $object_name
+        }
+        # append given name in front of permission object, and ensure any empty SACLs are on their own line
+        $_ -replace "\(", ($object_name + " | (") -replace '\)(.+)', (")`r`nSACL:    " + '$1')
+    }
+} |
+Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
+Write-Host -NoNewLine "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Affected Paths Found | $processed_path_count/$total_path_count Paths Processed | $(($processed_path_count / $total_path_count).ToString("P")) Done |`r`n" -ForegroundColor Green
+"`r`n----------------`r`n`r`nTotal Paths Checked:              ${processed_path_count}`r`nTotal Paths Affected:             $result_path_count`r`nTotal Explicit Security Targets:  $result_object_count" |
+Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
+
+# stop watch and log output
+$stopwatch.Stop()
+$total_seconds = $stopwatch.Elapsed.TotalSeconds
+"`r`nExecution Time (Seconds):         $total_seconds`r`nAvg. Time Per Path (Seconds):     $([Math]::Round($total_seconds / $processed_path_count, 7))" |
+Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
+
+# Report final locations
+Write-Output "  Execution Time (Seconds):   $total_seconds"
+Write-Output "  icacls Restore File:        `"$($raw_save_file -replace '\\\\\?\\', '')`"`r`n  Explicit Permissions List:  `"$($interpreted_save_file -replace '\\\\\?\\', '')`""
