@@ -1,25 +1,40 @@
+#Requires -Version 5.1
+
 # NOTE: outputs are UTF-8 encoded to ensure they read correctly in File Explorer's preview pane
 # NOTE: Permission and header acronyms can be defined here: https://learn.microsoft.com/en-us/windows/win32/secauthz/ace-strings or here: https://uwconnect.uw.edu/it?id=kb_article_view&sysparm_article=KB0034194
 
-# take user inputs
+[CmdletBinding(DefaultParameterSetName="TrueCall")]
 param (
+        # reply with version
+        [Parameter(Mandatory=$true, ParameterSetName = "Version")]
+        [switch]$Version,
+
         # require params and validate that directory paths actually exists
-        [Parameter(Mandatory=$true)]
-        [ValidateScript({Test-Path $_ -PathType Container})]
-        [string]$Test_root_folder, # topmost folder to recursively get ACLs of
-        [Parameter(Mandatory=$true)]
-        [ValidateScript({Test-Path $_ -PathType Container})]
-        [string]$Report_folder # folder to deposit reports in
+        [Parameter(Mandatory=$true, Position = 0, ParameterSetName = "TrueCall")]
+        [ValidateScript({Test-Path ($_ -replace '\"', "") -PathType Container})]
+        [string]$TargetPath, # topmost folder to recursively get ACLs of
+        [Parameter(Mandatory=$true, Position = 1, ParameterSetName = "TrueCall")]
+        [ValidateScript({Test-Path ($_ -replace '\"', "") -PathType Container})]
+        [string]$ReportPath # folder to deposit reports in
 )
+
+# report version, if requested
+if ($PSCmdlet.ParameterSetName -eq "Version") {
+    $current_version = "v1.0.0"
+    $current_release_date = "2026-11-11"
+    Write-Host "Current Wellspring version:`r`n$current_version - Released $current_release_date"
+    exit
+}
+
 # resolve input paths
-$test_folder_full = "\\?\$((Convert-Path -Path $Test_root_folder) -replace '(.*)\\$', '$1')"
-$report_folder_full = "\\?\$((Convert-Path -Path $Report_folder) -replace '(?<!\\)$', '$1\')"
+$test_folder_full = "\\?\$((Convert-Path -Path ($TargetPath -replace '\"', '')) -replace '(.*)\\$', '$1')"
+$report_folder_full = "\\?\$((Convert-Path -Path ($ReportPath -replace '\"', '')) -replace '(.*)\\$', '$1')"
 
 # resolve output paths
 $current_timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $current_timestamp_filename = Get-Date $current_timestamp -Format "yyyyMMdd_HHmmss"
-$raw_save_file = $report_folder_full + "backup_ACLs_${current_timestamp_filename}_raw.txt"
-$interpreted_save_file = $raw_save_file -replace "raw", "only-explicit"
+$raw_save_file = $report_folder_full + "\backup_ACLs_${current_timestamp_filename}_raw.txt"
+$interpreted_save_file = $raw_save_file -replace "raw", "explicit-only"
 
 # define common regex patterns
 $test_leaf = Split-Path -Path $test_folder_full -Leaf
@@ -45,7 +60,6 @@ Write-Host "  Isolating explicit permissions..."
 Set-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
 # label each object type and group by path
-# (Get-Content -LiteralPath $raw_save_file -Encoding unicode) -replace '([a-zA-Z]+:[a-zA-Z]+)\(', ("Header:  " + '$1' + "`r`nObject:  (") -replace "\)\(", ")`r`nObject:  (" -split "`r`n"  -replace $test_leaf_pattern, "Path:    $test_leaf_pattern" |
 Get-Content -LiteralPath $raw_save_file -Encoding unicode |
 # label and split lines (note that SACLs are split later, near the end)
 ForEach-Object {
@@ -121,8 +135,9 @@ ForEach-Object -Begin {
     }
 } |
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
+
 Write-Host -NoNewLine "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Affected Paths Found | $processed_path_count/$total_path_count Paths Processed | $(($processed_path_count / $total_path_count).ToString("P")) Done |`r`n" -ForegroundColor Green
-"`r`n----------------`r`n`r`nTotal Paths Checked:              ${processed_path_count}`r`nTotal Paths Affected:             $result_path_count`r`nTotal Explicit Security Targets:  $result_object_count" |
+"`r`n----------------`r`n`r`nTotal Paths Checked:              $processed_path_count`r`nTotal Paths Affected:             $result_path_count`r`nTotal Explicit Security Targets:  $result_object_count" |
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
 # stop watch and log output
