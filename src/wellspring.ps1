@@ -1,7 +1,24 @@
 #Requires -Version 5.1
 
-# NOTE: outputs are UTF-8 encoded to ensure they read correctly in File Explorer's preview pane
-# NOTE: Permission and header acronyms can be defined here: https://learn.microsoft.com/en-us/windows/win32/secauthz/ace-strings or here: https://uwconnect.uw.edu/it?id=kb_article_view&sysparm_article=KB0034194
+# --------
+# NOTES
+# --------
+
+# NOTE: file outputs are UTF-8 encoded to ensure they read correctly in File Explorer's preview pane
+# NOTE: ACL permission and header acronyms can be defined here: https://learn.microsoft.com/en-us/windows/win32/secauthz/ace-strings or here: https://uwconnect.uw.edu/it?id=kb_article_view&sysparm_article=KB0034194
+
+# --------
+# CODE ANALYSIS CONFIG
+# --------
+
+# suppress faulty dev warnings
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseDeclaredVarsMoreThanAssignments", "has_started", Justification = "Variable used in below process block")]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseDeclaredVarsMoreThanAssignments", "current_group", Justification = "Variable used in below process block")]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseDeclaredVarsMoreThanAssignments", "sid_given_names", Justification = "Variable used in below process block")]
+
+# --------
+# PARAMETERS
+# --------
 
 [CmdletBinding(DefaultParameterSetName="TrueCall")]
 param (
@@ -18,6 +35,10 @@ param (
         [string]$ReportPath # folder to deposit reports in
 )
 
+# --------
+# VERSION
+# --------
+
 # report version, if requested
 if ($PSCmdlet.ParameterSetName -eq "Version") {
     $current_version = "v1.0.0"
@@ -25,6 +46,10 @@ if ($PSCmdlet.ParameterSetName -eq "Version") {
     Write-Host "Current Wellspring version:`r`n$current_version - Released $current_release_date"
     exit
 }
+
+# --------
+# SETUP
+# --------
 
 # resolve input paths
 $test_folder_full = "\\?\$((Convert-Path -Path ($TargetPath -replace '\"', '')) -replace '(.*)\\$', '$1')"
@@ -47,12 +72,21 @@ $result_path_count = 0
 $result_object_count = 0
 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
+# --------
+# icacls Report
+# --------
+
 # read raw perms and write restorable save file
 Write-Host "  Indexing all ACLs. Sit tight, this may take a sec..."
 
 icacls $test_folder_full /save $raw_save_file /T /C | ForEach-Object { $total_path_count++ }
 
 Write-Host "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $total_path_count Paths Scanned" -ForegroundColor Green
+
+# --------
+# Explicit-Only Report
+# --------
+
 Write-Host "  Isolating explicit permissions..."
 
 # create filtered explicit-perm only reference
@@ -145,6 +179,10 @@ $stopwatch.Stop()
 $total_seconds = $stopwatch.Elapsed.TotalSeconds
 "`r`nExecution Time (Seconds):         $total_seconds`r`nAvg. Time Per Path (Seconds):     $([Math]::Round($total_seconds / $processed_path_count, 7))" |
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
+
+# --------
+# Wrapup
+# --------
 
 # Report final locations
 Write-Output "  Execution Time (Seconds):   $total_seconds"
