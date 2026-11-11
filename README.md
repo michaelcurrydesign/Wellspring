@@ -54,7 +54,7 @@ wellspring 'C:\path\to\your\target\dir' 'C:\path\to\your\reports\dir'
 
 It's that easy!
 
-> [!info]
+> [!INFO]
 > Speed will vary considerably environment to environment, and especially by whether or not the script is executing on the target machine. Always [run on the target machine](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/enter-pssession?view=powershell-7.6) if you can, the difference is night and day.
 >
 > In the dev environment, running on the target machine, runtime averages around 0.0002 seconds per path (files AND dirs) checked.
