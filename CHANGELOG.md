@@ -6,16 +6,17 @@ The format is based on [Keep a Changelog],
 and this project adheres to [Semantic Versioning].
 
 ## Planned
-- Open source license ([MIT](https://mit-license.org/) preferred)
-- Pipeline for [PowerShell Gallery](https://www.powershellgallery.com/) publishing
+- [#3] - Open source license ([MIT] preferred)
+- [#4] - Pipeline for [PowerShell Gallery] publishing
   - Update getting-started guide to match
   - dependent on open-sourcing
-- Pipeline for [Scoop Extras Bucket](https://github.com/ScoopInstaller/Extras) deployment
+- [#5] - Pipeline for [Scoop Extras Bucket] deployment
   - dependent on open-sourcing
-- Verbosity flag for progress tracking
-- Directory/File flags for narrowed search
-- Support for runs on individual files/single dirs
-- Improved progress tracking (regular clock-based updates instead of pipeline event-based)
+- [#6] - Verbosity flag for progress tracking
+- [#7] - Directory/File flags for narrowed search
+- [#8] - Support for runs on individual files/single dirs
+- [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
+- [#10] - Add option not to keep icacls restore report
 
 ## [Unreleased]
 
@@ -25,10 +26,25 @@ and this project adheres to [Semantic Versioning].
 
 - Initial Release
 
-<!-- Links -->
+<!-- Static Links -->
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
+
+<!-- Other Links -->
+[MIT]: https://mit-license.org/
+[PowerShell Gallery]: https://www.powershellgallery.com/
+[Scoop Extras Bucket]: https://github.com/ScoopInstaller/Extras
 
 <!-- Versions -->
 [unreleased]: https://github.com/twood-mcd/wellspring/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/twood-mcd/wellspring/releases/v1.0.0
+
+<!-- Issues -->
+[#10]: https://github.com/twood-mcd/Wellspring/issues/10
+[#9]:  https://github.com/twood-mcd/Wellspring/issues/9
+[#8]:  https://github.com/twood-mcd/Wellspring/issues/8
+[#7]:  https://github.com/twood-mcd/Wellspring/issues/7
+[#6]:  https://github.com/twood-mcd/Wellspring/issues/6
+[#5]:  https://github.com/twood-mcd/Wellspring/issues/5
+[#4]:  https://github.com/twood-mcd/Wellspring/issues/4
+[#3]:  https://github.com/twood-mcd/Wellspring/issues/3
