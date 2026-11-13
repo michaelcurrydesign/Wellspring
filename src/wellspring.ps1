@@ -197,13 +197,20 @@ ForEach-Object -Begin {
 } |
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
+$percent_paths_affected = ($result_path_count / $processed_path_count).ToString("P")
+$average_explicit_targets = 0
+try {
+    $average_explicit_targets = ($result_object_count / $result_path_count).ToString("0.00")
+} catch {
+    $average_explicit_targets = "0.00"
+}
 Write-Host -NoNewLine "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Affected Paths Found | $processed_path_count/$total_path_count Paths Processed | $(($processed_path_count / $total_path_count).ToString("P")) Done |`r`n" -ForegroundColor Green
 "`r`n----------------`r`n" +
 "`r`nTotal Paths Checked:              $processed_path_count" +
 "`r`nTotal Paths Affected:             $result_path_count" +
 "`r`nTotal Explicit Security Targets:  $result_object_count" +
-"`r`nPercent of Paths Affected:        $(($result_path_count / $processed_path_count).ToString("P"))" +
-"`r`nAverage Explicit Targets/Path:    $(($result_object_count / $result_path_count).ToString("0.00"))" +
+"`r`nPercent of Paths Affected:        $percent_paths_affected" +
+"`r`nAverage Explicit Targets/Path:    $average_explicit_targets" +
 "`r`nUnique Explicit Targets:          $unique_object_count" |
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
