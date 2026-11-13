@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning].
 [1.0.0]: https://github.com/twood-mcd/wellspring/releases/v1.0.0
 
 <!-- Issues -->
+[#11]: https://github.com/twood-mcd/Wellspring/issues/11
 [#10]: https://github.com/twood-mcd/Wellspring/issues/10
 [#9]:  https://github.com/twood-mcd/Wellspring/issues/9
 [#8]:  https://github.com/twood-mcd/Wellspring/issues/8
