@@ -70,6 +70,7 @@ $total_path_count = 0
 $processed_path_count = 0
 $result_path_count = 0
 $result_object_count = 0
+$unique_object_count = 0
 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
 # --------
@@ -90,14 +91,23 @@ Write-Host "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) |
 Write-Host "  Isolating explicit permissions..."
 
 # create filtered explicit-perm only reference
-"This report isolates all explicit ACL perms at or under the root path.`r`n(For human reference and audit use, not for command line ACL restoration)`r`n`r`n----------------`r`n`r`nRoot Path:  $($test_folder_full -replace '\\\\\?\\', '')`r`nGenerated:  $current_timestamp`r`n`r`n----------------" |
+"This report isolates all explicit ACL perms at or under the root path." +
+"`r`n(For human reference and audit use, not for command line ACL restoration)" +
+"`r`n`r`n----------------`r`n" +
+"`r`nRoot Path:  $($test_folder_full -replace '\\\\\?\\', '')" +
+"`r`nGenerated:  $current_timestamp" +
+"`r`n`r`n----------------" |
 Set-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
 # label each object type and group by path
 Get-Content -LiteralPath $raw_save_file -Encoding unicode |
 # label and split lines (note that SACLs are split later, near the end)
 ForEach-Object {
-    $_ -replace '([a-zA-Z]+:[a-zA-Z]+)\(', ("Header:  " + '$1' + "`r`nObject:  (") -replace "\)\(", ")`r`nObject:  (" -split "`r`n"  -replace $test_leaf_pattern, "Path:    $test_leaf_pattern"
+    $_ -replace
+        '([a-zA-Z]+:[a-zA-Z]+)\(', ("Header:  " + '$1' + "`r`nObject:  (") -replace
+        "\)\(", ")`r`nObject:  (" -split
+        "`r`n"  -replace
+        $test_leaf_pattern, "Path:    $test_leaf_pattern"
 } |
 Select-String -Pattern 'Object:  \(A;.*ID.*;' -NotMatch | # minor speedup by removing known nonmatches
 # isolate paths carrying objects with explicit permissions
@@ -165,19 +175,30 @@ ForEach-Object -Begin {
             $sid_given_names[$sid] = $object_name
         }
         # append given name in front of permission object, and ensure any empty SACLs are on their own line
-        $_ -replace "\(", ($object_name + " | (") -replace '\)(.+)', (")`r`nSACL:    " + '$1')
+        $_ -replace
+            "\(", ($object_name + " | (") -replace
+            '\)(.+)', (")`r`nSACL:    " + '$1')
     }
+} -End {
+    $script:unique_object_count = $sid_given_names.Count
 } |
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
 Write-Host -NoNewLine "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Affected Paths Found | $processed_path_count/$total_path_count Paths Processed | $(($processed_path_count / $total_path_count).ToString("P")) Done |`r`n" -ForegroundColor Green
-"`r`n----------------`r`n`r`nTotal Paths Checked:              $processed_path_count`r`nTotal Paths Affected:             $result_path_count`r`nTotal Explicit Security Targets:  $result_object_count" |
+"`r`n----------------`r`n" +
+"`r`nTotal Paths Checked:              $processed_path_count" +
+"`r`nTotal Paths Affected:             $result_path_count" +
+"`r`nTotal Explicit Security Targets:  $result_object_count" +
+"`r`nPercent of Paths Affected:        $(($result_path_count / $processed_path_count).ToString("P"))" +
+"`r`nAverage Explicit Targets/Path:    $(($result_object_count / $result_path_count).ToString("0.00"))" +
+"`r`nUnique Explicit Targets:          $unique_object_count" |
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
 # stop watch and log output
 $stopwatch.Stop()
 $total_seconds = $stopwatch.Elapsed.TotalSeconds
-"`r`nExecution Time (Seconds):         $total_seconds`r`nAvg. Time Per Path (Seconds):     $([Math]::Round($total_seconds / $processed_path_count, 7))" |
+"`r`nExecution Time (Seconds):         $total_seconds" +
+"`r`nAvg. Time Per Path (Seconds):     $([Math]::Round($total_seconds / $processed_path_count, 6))" |
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
 # --------
@@ -186,4 +207,5 @@ Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
 # Report final locations
 Write-Output "  Execution Time (Seconds):   $total_seconds"
-Write-Output "  icacls Restore File:        `"$($raw_save_file -replace '\\\\\?\\', '')`"`r`n  Explicit Permissions List:  `"$($interpreted_save_file -replace '\\\\\?\\', '')`""
+Write-Output "  icacls Restore File:        `"$($raw_save_file -replace '\\\\\?\\', '')`"" +
+    "`r`n  Explicit Permissions List:  `"$($interpreted_save_file -replace '\\\\\?\\', '')`""
