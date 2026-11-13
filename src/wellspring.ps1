@@ -94,6 +94,7 @@ $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 Write-Host "  Indexing all ACLs. Sit tight, this may take a sec..."
 
 icacls $test_folder_full /save $raw_save_file /T /C | ForEach-Object { $total_path_count++ }
+$total_path_count-- # correct for summary output from icacls
 
 Write-Host "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $total_path_count Paths Scanned" -ForegroundColor Green
 
