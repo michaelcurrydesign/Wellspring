@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning].
 ### Fixed
 
 - Back-to-back parentheses (e.g. `)(`) in paths no longer parse incorrectly as objects ([#11])
+- Fixed a crash when passing a drive letter path with no trailing slash
 
 ## [1.0.0] - 2026-11-11
 

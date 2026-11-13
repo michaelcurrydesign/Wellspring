@@ -65,8 +65,8 @@ if ($Quiet) {
 # --------
 
 # resolve input paths
-$test_folder_full = "\\?\$((Convert-Path -Path ($TargetPath -replace '\"', '')) -replace '(.*)\\$', '$1')"
-$report_folder_full = "\\?\$((Convert-Path -Path ($ReportPath -replace '\"', '')) -replace '(.*)\\$', '$1')"
+$test_folder_full = "\\?\$((Convert-Path -Path ($TargetPath -replace '\"', '')) -replace '(.*)\\$', '$1' -replace ':$', ':\')"
+$report_folder_full = "\\?\$((Convert-Path -Path ($ReportPath -replace '\"', '')) -replace '(.*)\\$', '$1' -replace ':$', ':\')"
 
 # resolve output paths
 $current_timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
