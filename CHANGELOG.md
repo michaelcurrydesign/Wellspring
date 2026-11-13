@@ -16,7 +16,6 @@ and this project adheres to [Semantic Versioning].
 - [#8] - Support for runs on individual files/single dirs
 - [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
 - [#10] - Add option not to keep icacls restore report
-- [#11] - Strictly require header before objects
 
 ## [Unreleased]
 
@@ -26,6 +25,10 @@ and this project adheres to [Semantic Versioning].
 - Added % of total paths checked affected to footer
 - Added average explicit targets per affected path to footer
 - Added unique target count to footer
+
+### Fixed
+
+- Back-to-back parentheses (e.g. `)(`) in paths no longer parse incorrectly as objects ([#11])
 
 ## [1.0.0] - 2026-11-11
 
