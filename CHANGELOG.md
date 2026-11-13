@@ -26,11 +26,9 @@ and this project adheres to [Semantic Versioning].
 
 - Initial Release
 
-<!-- Static Links -->
+<!-- Links -->
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
-
-<!-- Other Links -->
 [MIT]: https://mit-license.org/
 [PowerShell Gallery]: https://www.powershellgallery.com/
 [Scoop Extras Bucket]: https://github.com/ScoopInstaller/Extras

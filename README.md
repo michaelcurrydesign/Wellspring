@@ -1,17 +1,17 @@
 <div align="center">
 
-# [Wellspring](https://github.com/twood-mcd/Wellspring)
+# [Wellspring]
 A focused PowerShell utility to identify explicit (i.e. non-inherited) permissions in Windows ACLs.
 
-Written by [Thalia Wood](https://github.com/polygeist111), originally for [Michael Curry Design Inc.](https://www.michaelcurrydesign.com/)
+Written by [Thalia Wood], originally for [Michael Curry Design Inc.][MCD]
 
-![GitHub commits since latest release](https://img.shields.io/github/commits-since/twood-mcd/wellspring/latest?logo=github&label=latest%20release)
-![GitHub Release Date](https://img.shields.io/github/release-date/twood-mcd/wellspring)
+![GitHub Release](https://img.shields.io/github/v/release/twood-mcd/wellspring?logo=github)
+![GitHub Release Date](https://img.shields.io/github/release-date/twood-mcd/wellspring?logo=github)
 
 </div>
 
 ## Overview
-Wellspring is a simple script with a simple goal: find the source of every filesystem permission on its target path quickly, cleanly, and reliably. Tools like [AccessEnum](https://learn.microsoft.com/en-us/sysinternals/downloads/accessenum) cover more ground than that mission needs, while [icacls](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/icacls) doesn't have a native way to filter for explicit permissions only.
+Wellspring is a simple script with a simple goal: find the source of every filesystem permission on its target path quickly, cleanly, and reliably. Tools like [AccessEnum] cover more ground than that mission needs, while [icacls] doesn't have a native way to filter for explicit permissions only.
 
 Wellspring requires PowerShell 5.1 or higher, and is of course fully supported for use with WinRM.
 
@@ -20,7 +20,7 @@ It generates two timestamped output files:
 - A full `icacls /save` report, for documentation and recovery
 
 ## Installation
-For the time being, GitHub is the only source for Wellspring. The script can be downloaded manually from the [latest release](https://github.com/twood-mcd/wellspring/releases/latest), or with PowerShell.
+For the time being, GitHub is the only source for Wellspring. The script can be downloaded manually from the [latest release], or with PowerShell.
 
 ```powershell
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/twood-mcd/wellspring/main/src/wellspring.ps1" -OutFile "C:\path\to\your\wellspring.ps1"
@@ -55,9 +55,22 @@ wellspring 'C:\path\to\your\target\dir' 'C:\path\to\your\reports\dir'
 It's that easy!
 
 > [!NOTE]
-> Speed will vary considerably environment to environment, and especially by whether or not the script is executing on the target machine. Always [run on the target machine](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/enter-pssession?view=powershell-7.6) if you can, the difference is night and day.
+> Speed will vary considerably environment to environment, and especially by whether or not the script is executing on the target machine. Always [run on the target machine][Enter-PSSession] if you can, the difference is night and day.
 >
 > In the dev environment, running on the target machine, runtime averages around 0.0002 seconds per path (files AND dirs) checked.
 
 ## License
 TBD, all rights reserved until decided
+
+
+
+<!-- Links -->
+[AccessEnum]: https://learn.microsoft.com/en-us/sysinternals/downloads/accessenum
+[icacls]: https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/icacls
+[Enter-PSSession]: https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/enter-pssession?view=powershell-7.6
+
+<!-- Key References -->
+[Wellspring]: https://github.com/twood-mcd/Wellspring
+[Thalia Wood]: https://github.com/polygeist111
+[MCD]: https://www.michaelcurrydesign.com
+[Latest Release]: https://github.com/twood-mcd/wellspring/releases/latest
