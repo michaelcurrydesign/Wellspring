@@ -118,7 +118,7 @@ Get-Content -LiteralPath $raw_save_file -Encoding unicode |
 ForEach-Object {
     $_ -replace
         '([a-zA-Z]+:[a-zA-Z]+)\(', ("Header:  " + '$1' + "`r`nObject:  (") -replace
-        "(Header:.*)\)\(", ('$1' + ")`r`nObject:  (") -split
+        "\)\(", ")`r`nObject:  (" -split
         "`r`n"  -replace
         $test_leaf_pattern, "Path:    $test_leaf_pattern"
 } |
