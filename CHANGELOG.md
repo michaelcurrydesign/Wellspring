@@ -12,7 +12,6 @@ and this project adheres to [Semantic Versioning].
   - dependent on open-sourcing
 - [#5] - Pipeline for [Scoop Extras Bucket] deployment
   - dependent on open-sourcing
-- [#6] - Verbosity flag for progress tracking
 - [#7] - Directory/File flags for narrowed search
 - [#8] - Support for runs on individual files/single dirs
 - [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
@@ -23,6 +22,7 @@ and this project adheres to [Semantic Versioning].
 
 ### Added
 
+- Implemented `-Quiet`, `-Q` flags to suppress all console output ([#6])
 - Added % of total paths checked affected to footer
 - Added average explicit targets per affected path to footer
 - Added unique target count to footer

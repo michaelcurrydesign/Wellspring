@@ -32,7 +32,11 @@ param (
         [string]$TargetPath, # topmost folder to recursively get ACLs of
         [Parameter(Mandatory=$true, Position = 1, ParameterSetName = "TrueCall")]
         [ValidateScript({Test-Path ($_ -replace '\"', "") -PathType Container})]
-        [string]$ReportPath # folder to deposit reports in
+        [string]$ReportPath, # folder to deposit reports in
+
+        [Parameter(ParameterSetName = "TrueCall")]
+        [Alias("Q")]
+        [switch]$Quiet # silences standard output if true
 )
 
 # --------
@@ -45,6 +49,15 @@ if ($PSCmdlet.ParameterSetName -eq "Version") {
     $current_release_date = "2026-11-11"
     Write-Host "Current Wellspring version:`r`n$current_version - Released $current_release_date"
     exit
+}
+
+# --------
+# QUIET FLAG HANDLING
+# --------
+
+if ($Quiet) {
+    # For script scope, send write-host to empty function (silence it)
+    function Write-Host {}
 }
 
 # --------
@@ -206,6 +219,6 @@ Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 # --------
 
 # Report final locations
-Write-Output "  Execution Time (Seconds):   $total_seconds"
-Write-Output "  icacls Restore File:        `"$($raw_save_file -replace '\\\\\?\\', '')`"" +
-    "`r`n  Explicit Permissions List:  `"$($interpreted_save_file -replace '\\\\\?\\', '')`""
+Write-Host "  Execution Time (Seconds):   $total_seconds"
+Write-Host "  icacls Restore File:        `"$($raw_save_file -replace '\\\\\?\\', '')`"" + `
+"`r`n  Explicit Permissions List:  `"$($interpreted_save_file -replace '\\\\\?\\', '')`""
