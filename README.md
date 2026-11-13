@@ -57,7 +57,7 @@ It's that easy!
 > [!NOTE]
 > Speed will vary considerably environment to environment, and especially by whether or not the script is executing on the target machine. Always [run on the target machine][Enter-PSSession] if you can, the difference is night and day.
 >
-> In the dev environment, running on the target machine, runtime averages around 0.0002 seconds per path (files AND dirs) checked.
+> For a rough order of magnitude of speed, my own configuration runs between ~0.0002 to ~0.0004 seconds per path checked, depending on the density of paths with explicit perms.
 
 ## License
 TBD, all rights reserved until decided
