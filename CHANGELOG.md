@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning].
 - Added average explicit targets per affected path to footer
 - Added unique target count to footer
 - Implemented `-Single`, `-S` flags to run against the target path non-recursively ([#8])
+- Added `-V` shorthand for Version param
+- Added Comment-Based Help docstrings
 
 ### Fixed
 

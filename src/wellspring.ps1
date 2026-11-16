@@ -1,3 +1,26 @@
+<#
+.SYNOPSIS
+    Assesses Windows ACLs for explicit permissions
+
+.PARAMETER Version
+    -Version or -V. Passed with no other arguments, returns the Wellspring version.
+
+.PARAMETER TargetPath
+    Required. Positional (0). A valid path to the directory or file to assess.
+
+.PARAMETER ReportPath
+    Required. Positional (1). A valid path to the directory to write the report file to.
+
+.PARAMETER Clean
+    Optional. -Clean or -C. Cleans up the icacls /save report file. Saves considerable disk space if the icacls report is not needed.
+
+.PARAMETER Single
+    Optional. -Single or -S. When passed with a directory TargetPath, runs against the directory non-recursively (recursive is default behavior). If TargetPath is to a file, this flag is implicit.
+
+.PARAMETER Quiet
+    Optional. -Quiet or -Q. Suppresses all progress logging, keeps terminal silent throughout run excepting errors.
+#>
+
 #Requires -Version 5.1
 
 # --------
@@ -24,6 +47,7 @@
 param (
         # reply with version
         [Parameter(Mandatory=$true, ParameterSetName = "Version")]
+        [Alias("V")]
         [switch]$Version,
 
         # require params and validate that directory paths actually exists
