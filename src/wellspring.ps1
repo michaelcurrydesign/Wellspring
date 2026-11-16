@@ -63,7 +63,7 @@ param (
         [switch]$Clean, # do not preserve icacls restore report if true
         [Parameter(ParameterSetName = "TrueCall")]
         [Alias("S")]
-        [switch]$Single, # target single item nonrecursively if true
+        [switch]$Single, # target single item non-recursively if true
         [Parameter(ParameterSetName = "TrueCall")]
         [Alias("Q")]
         [switch]$Quiet # silences standard output if true
@@ -163,7 +163,7 @@ ForEach-Object {
         "`r`n"  -replace
         $test_leaf_pattern, "Path:         $test_leaf_pattern"
 } |
-Select-String -Pattern 'Object:       \(A;.*ID.*;' -NotMatch | # minor speedup by removing known nonmatches
+Select-String -Pattern 'Object:       \(A;.*ID.*;' -NotMatch | # minor speedup by removing known non-matches
 # isolate paths carrying objects with explicit permissions
 ForEach-Object -Begin {
     # explicit permission grouping variables
@@ -197,7 +197,7 @@ ForEach-Object -Begin {
     }
 
     # Write-Host "$processed_path_count | $_"
-    # update progress note semiregularly
+    # update progress note semi-regularly
     if ($processed_path_count % 5000 -eq 0) {
         Write-Host -NoNewLine "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Affected Paths Found | $processed_path_count/$total_path_count Paths Processed | $(($processed_path_count / $total_path_count).ToString("P")) Done |" -ForegroundColor Green
         # Write-Host -NoNewline "`r$processed_path_count" -ForegroundColor Green
@@ -268,7 +268,7 @@ $total_seconds = $stopwatch.Elapsed.TotalSeconds
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
 # --------
-# Wrapup
+# Wrap-up
 # --------
 
 # remove icacls restore file if flagged
