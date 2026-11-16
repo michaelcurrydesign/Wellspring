@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning].
 - Implemented `-Single`, `-S` flags to run against the target path non-recursively ([#8])
 - Added `-V` shorthand for Version param
 - Added Comment-Based Help docstrings
+- Added support for running on single files
 
 ### Fixed
 

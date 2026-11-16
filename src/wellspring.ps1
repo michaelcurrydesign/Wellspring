@@ -52,7 +52,7 @@ param (
 
         # require params and validate that directory paths actually exists
         [Parameter(Mandatory=$true, Position = 0, ParameterSetName = "TrueCall")]
-        [ValidateScript({Test-Path ($_ -replace '\"', "") -PathType Container})]
+        [ValidateScript({Test-Path ($_ -replace '\"', "")})]
         [string]$TargetPath, # topmost folder to recursively get ACLs of
         [Parameter(Mandatory=$true, Position = 1, ParameterSetName = "TrueCall")]
         [ValidateScript({Test-Path ($_ -replace '\"', "") -PathType Container})]
@@ -95,8 +95,9 @@ if ($Quiet) {
 # --------
 
 # resolve input paths
-$test_folder_full = "\\?\$((Convert-Path -Path ($TargetPath -replace '\"', '')) -replace '(.*)\\$', '$1' -replace ':$', ':\')"
+$test_path_full = "\\?\$((Convert-Path -Path ($TargetPath -replace '\"', '')) -replace '(.*)\\$', '$1' -replace ':$', ':\')"
 $report_folder_full = "\\?\$((Convert-Path -Path ($ReportPath -replace '\"', '')) -replace '(.*)\\$', '$1' -replace ':$', ':\')"
+$target_is_file = Test-Path $test_path_full -PathType Leaf
 
 # resolve output paths
 $current_timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
@@ -105,7 +106,7 @@ $raw_save_file = $report_folder_full + "\backup_ACLs_${current_timestamp_filenam
 $interpreted_save_file = $raw_save_file -replace "raw", "explicit-only"
 
 # define common regex patterns
-$test_leaf = Split-Path -Path $test_folder_full -Leaf
+$test_leaf = Split-Path -Path $test_path_full -Leaf
 $test_leaf_pattern = [regex]::Escape($test_leaf)
 
 # create tracking objects
@@ -124,10 +125,10 @@ $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 Write-Host "  Indexing all ACLs. Sit tight, this may take a sec..."
 
 # run recursively unless flagged for single file only
-if ($Single) {
-    icacls $test_folder_full /save $raw_save_file /C | ForEach-Object { $total_path_count++ }
+if ($Single -or $target_is_file) {
+    icacls $test_path_full /save $raw_save_file /C | ForEach-Object { $total_path_count++ }
 } else {
-    icacls $test_folder_full /save $raw_save_file /T /C | ForEach-Object { $total_path_count++ }
+    icacls $test_path_full /save $raw_save_file /T /C | ForEach-Object { $total_path_count++ }
 }
 $total_path_count-- # correct for summary output from icacls
 if ($total_path_count -eq 0) {
@@ -147,7 +148,7 @@ Write-Host "  Isolating explicit permissions..."
 "This report isolates all explicit ACL perms at or under the root path." +
 "`r`n(For human reference and audit use, not for command line ACL restoration)" +
 "`r`n`r`n----------------`r`n" +
-"`r`nRoot Path:  $($test_folder_full -replace '\\\\\?\\', '')" +
+"`r`nRoot Path:  $($test_path_full -replace '\\\\\?\\', '')" +
 "`r`nGenerated:  $current_timestamp" +
 "`r`n`r`n----------------" |
 Set-Content -LiteralPath $interpreted_save_file -Encoding utf8
