@@ -59,6 +59,9 @@ It's that easy!
 >
 > For a rough order of magnitude of speed, my own configuration runs between ~0.0002 to ~0.0004 seconds per path checked, depending on the density of paths with explicit perms.
 
+> [!NOTE]
+> Windows evaluates drive-letter-only paths differently than others. `C:` and `C:\` potentially point different places, if you are intending to path to the C: drive, use `C:\`. Make sure you've got the backslash!
+
 ## License
 TBD, all rights reserved until decided
 

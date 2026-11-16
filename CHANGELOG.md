@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning].
 - [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
 - [#12] - Capture and log paths denied to icacls
 - [#13] - Add first-class handling of SACL objects
+- [#14] - Capture and log flags affecting output
 
 ## [Unreleased]
 
@@ -31,12 +32,17 @@ and this project adheres to [Semantic Versioning].
 - Added Comment-Based Help docstrings
 - Added support for running on single files
 
+### Changed
+
+- Assorted code optimizations to improve execution time
+
 ### Fixed
 
 - Back-to-back parentheses (e.g. `)(`) in paths no longer parse incorrectly as objects ([#11])
 - Fixed a crash when passing a drive letter path with no trailing slash
 - Fixed a parsing error that would fail to identify certain permission headers
 - Fixed a bug where the last path checked could false-negative
+- Fixed invalid parsing of drive-letter-only target paths ([#15])
 
 ## [1.0.0] - 2026-11-11
 
@@ -54,6 +60,8 @@ and this project adheres to [Semantic Versioning].
 [1.0.0]: https://github.com/twood-mcd/wellspring/releases/v1.0.0
 
 <!-- Issues -->
+[#15]: https://github.com/twood-mcd/Wellspring/issues/15
+[#14]: https://github.com/twood-mcd/Wellspring/issues/14
 [#13]: https://github.com/twood-mcd/Wellspring/issues/13
 [#12]: https://github.com/twood-mcd/Wellspring/issues/12
 [#11]: https://github.com/twood-mcd/Wellspring/issues/11

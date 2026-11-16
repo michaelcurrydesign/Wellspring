@@ -95,9 +95,9 @@ if ($Quiet) {
 # --------
 
 # resolve input paths
-$test_path_full = "\\?\$((Convert-Path -Path ($TargetPath -replace '\"', '')) -replace '(.*)\\$', '$1' -replace ':$', ':\')"
-$report_folder_full = "\\?\$((Convert-Path -Path ($ReportPath -replace '\"', '')) -replace '(.*)\\$', '$1' -replace ':$', ':\')"
-$target_is_file = Test-Path $test_path_full -PathType Leaf
+$target_path_full = "\\?\$((Convert-Path -Path $TargetPath) -replace '(.*)\\$', '$1')" -replace '\\\\\?\\(.*):$', '$1:\'
+$report_folder_full = "\\?\$((Convert-Path -Path $ReportPath) -replace '(.*)\\$', '$1')" -replace '\\\\\?\\(.*):$', '$1:\'
+$target_is_file = Test-Path $target_path_full -PathType Leaf
 
 # resolve output paths
 $current_timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
@@ -105,9 +105,11 @@ $current_timestamp_filename = Get-Date $current_timestamp -Format "yyyyMMdd_HHmm
 $raw_save_file = $report_folder_full + "\backup_ACLs_${current_timestamp_filename}_raw.txt"
 $interpreted_save_file = $raw_save_file -replace "raw", "explicit-only"
 
-# define common regex patterns
-$test_leaf = Split-Path -Path $test_path_full -Leaf
-$test_leaf_pattern = [regex]::Escape($test_leaf)
+# define target components
+$target_leaf = Split-Path -Path $target_path_full -Leaf
+$target_leaf_pattern = [regex]::Escape($target_leaf)
+$target_parent = (Split-Path -Path $target_path_full -Parent) -replace '\\\\\?\\', ""  # this is the part of the path that icacls excludes from its report, annoyingly
+if ($target_parent -eq "") { $target_parent = $target_path_full -replace '\\$', "" } # handle drive letter without parent
 
 # create tracking objects
 $total_path_count = 0
@@ -126,9 +128,9 @@ Write-Host "  Indexing all ACLs. Sit tight, this may take a sec..."
 
 # run recursively unless flagged for single file only
 if ($Single -or $target_is_file) {
-    icacls $test_path_full /save $raw_save_file /C | ForEach-Object { $total_path_count++ }
+    icacls $target_path_full /save $raw_save_file /C | ForEach-Object { $total_path_count++ }
 } else {
-    icacls $test_path_full /save $raw_save_file /T /C | ForEach-Object { $total_path_count++ }
+    icacls $target_path_full /save $raw_save_file /T /C | ForEach-Object { $total_path_count++ }
 }
 $total_path_count-- # correct for summary output from icacls
 if ($total_path_count -eq 0) {
@@ -148,7 +150,7 @@ Write-Host "  Isolating explicit permissions..."
 "This report isolates all explicit ACL perms at or under the root path." +
 "`r`n(For human reference and audit use, not for command line ACL restoration)" +
 "`r`n`r`n----------------`r`n" +
-"`r`nRoot Path:  $($test_path_full -replace '\\\\\?\\', '')" +
+"`r`nRoot Path:  $($target_path_full -replace '\\\\\?\\', '')" +
 "`r`nGenerated:  $current_timestamp" +
 "`r`n`r`n----------------" |
 Set-Content -LiteralPath $interpreted_save_file -Encoding utf8
@@ -160,9 +162,9 @@ Get-Content -LiteralPath $raw_save_file -Encoding unicode |
 ForEach-Object {
     $_ -replace
         '(^[a-zA-Z]+:[a-zA-Z]*)\(', ("DACL Header:  " + '$1' + "`r`nObject:       (") -replace
-        '(?<=Object:       .*)\)\(', ")`r`nObject:       (" -split
-        "`r`n"  -replace
-        $test_leaf_pattern, "Path:         $test_leaf_pattern"
+        '(?<=Object:       .*)\)\(', ")`r`nObject:       (" -replace
+        '^(?!DACL Header:\s*)(.*)', 'Path:         $1' -split
+        "`r`n"
 } |
 Select-String -Pattern 'Object:       \(A;.*ID.*;' -NotMatch | # minor speedup by removing known non-matches
 # isolate paths carrying objects with explicit permissions
@@ -173,6 +175,7 @@ ForEach-Object -Begin {
 } -Process {
     # reset group loop when path line found
     if ($_ -like "Path:*") {
+        $this_path_string = $_ -replace '(\s*Path:\s*)(.*)', ('$1' + $target_parent + '\$2') -replace '\\$', ""
         try {
             if (-not $has_started) { # very first path does not trigger flush
                 $has_started = $true
@@ -185,7 +188,7 @@ ForEach-Object -Begin {
             $result_path_count++
         } finally {
             $current_group.Clear()
-            $current_group.Add(("`r`n" + $_))
+            $current_group.Add("`r`n$this_path_string")
             $processed_path_count++
             if ($processed_path_count % 5000 -eq 0) { # update progress note semi-regularly
                 Write-Host -NoNewLine "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Affected Paths Found | $processed_path_count/$total_path_count Paths Processed | $(($processed_path_count / $total_path_count).ToString("P")) Done |" -ForegroundColor Green
@@ -217,7 +220,7 @@ ForEach-Object -Begin {
     # cache table for security lookups
     $sid_given_names = @{}
 } -Process {
-    if ($_ -notlike "Object:*") { # pass nonobjects through
+    if ($_ -notlike "Object:*") { # pass non-objects through
         $_
         return
     }
@@ -266,12 +269,12 @@ Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 # stop watch and log output
 $stopwatch.Stop()
 $total_seconds = $stopwatch.Elapsed.TotalSeconds
-"`r`nExecution Time (Seconds):         $total_seconds" +
+"`r`nExecution Time (Seconds):         $([Math]::Round($total_seconds, 6))" +
 "`r`nAvg. Time Per Path (Seconds):     $([Math]::Round($total_seconds / $processed_path_count, 6))" |
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
 # --------
-# Wrap-up
+# WRAP-UP
 # --------
 
 # remove icacls restore file if flagged
