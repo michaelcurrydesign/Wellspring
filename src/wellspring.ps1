@@ -38,6 +38,9 @@ param (
         [Alias("C")]
         [switch]$Clean, # do not preserve icacls restore report if true
         [Parameter(ParameterSetName = "TrueCall")]
+        [Alias("S")]
+        [switch]$Single, # target single item nonrecursively if true
+        [Parameter(ParameterSetName = "TrueCall")]
         [Alias("Q")]
         [switch]$Quiet # silences standard output if true
 )
@@ -59,7 +62,6 @@ if ($PSCmdlet.ParameterSetName -eq "Version") {
 # --------
 
 if ($Quiet) {
-    # For script scope, send write-host to empty function (silence it)
     # for script scope, send write-host to empty function (silence it)
     function Write-Host {}
 }
@@ -97,7 +99,12 @@ $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 # read raw perms and write restorable save file
 Write-Host "  Indexing all ACLs. Sit tight, this may take a sec..."
 
-icacls $test_folder_full /save $raw_save_file /T /C | ForEach-Object { $total_path_count++ }
+# run recursively unless flagged for single file only
+if ($Single) {
+    icacls $test_folder_full /save $raw_save_file /C | ForEach-Object { $total_path_count++ }
+} else {
+    icacls $test_folder_full /save $raw_save_file /T /C | ForEach-Object { $total_path_count++ }
+}
 $total_path_count-- # correct for summary output from icacls
 if ($total_path_count -eq 0) {
     Write-Error "ERROR: icacls processed 0 paths, this should not happen"
@@ -124,14 +131,15 @@ Set-Content -LiteralPath $interpreted_save_file -Encoding utf8
 # label each object type and group by path
 Get-Content -LiteralPath $raw_save_file -Encoding unicode |
 # label and split lines (note that SACLs are split later, near the end)
+# TODO: 2026-11-13 twood | Object header check can surely be optimized better, currently fairly expensive to address a rare edge case
 ForEach-Object {
     $_ -replace
-        '([a-zA-Z]+:[a-zA-Z]+)\(', ("Header:  " + '$1' + "`r`nObject:  (") -replace
-        "(?<=Object:  .*)\)\(", ")`r`nObject:  (" -split # TODO: 2026-11-13 twood | This can surely be optimized better, currently fairly expensive to address a rare edge case
+        '(^[a-zA-Z]+:[a-zA-Z]*)\(', ("DACL Header:  " + '$1' + "`r`nObject:       (") -replace
+        '(?<=Object:       .*)\)\(', ")`r`nObject:       (" -split
         "`r`n"  -replace
-        $test_leaf_pattern, "Path:    $test_leaf_pattern"
+        $test_leaf_pattern, "Path:         $test_leaf_pattern"
 } |
-Select-String -Pattern 'Object:  \(A;.*ID.*;' -NotMatch | # minor speedup by removing known nonmatches
+Select-String -Pattern 'Object:       \(A;.*ID.*;' -NotMatch | # minor speedup by removing known nonmatches
 # isolate paths carrying objects with explicit permissions
 ForEach-Object -Begin {
     # explicit permission grouping variables
@@ -143,7 +151,7 @@ ForEach-Object -Begin {
         # after first loop, always reset on path, but only flush to pipe if an object had explicit permissions
         if ($has_started) {
             if ($current_group.Count -gt 2) {
-                $current_group.ToArray() # comma prefix flushes as single object
+                $current_group.ToArray()
                 $result_path_count++
                 # update status timer
                 # Write-Host -NoNewLine "`rElapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Paths Affected Out Of $processed_path_count Paths Checked"
@@ -156,7 +164,7 @@ ForEach-Object -Begin {
         $current_group.Add(("`r`n" + $_))
         $processed_path_count++
     # process header normally
-    } elseif ($_ -like "Header:*") {
+    } elseif ($_ -like "DACL Header:*") {
         $current_group.Add($_)
     # if line is of type object and has an explicit perm, flag a hit
     } elseif ($_ -like "Object:*") {
@@ -171,7 +179,12 @@ ForEach-Object -Begin {
         # Write-Host -NoNewline "`r$processed_path_count" -ForegroundColor Green
     }
 } -End {
-    $processed_path_count++ # fencepost
+    # flush last path
+    if ($current_group.Count -gt 2) {
+        $current_group.ToArray()
+        $result_path_count++
+    }
+    $current_group.Clear()
 } |
 ForEach-Object -Begin {
     # cache table for security lookups
@@ -199,7 +212,7 @@ ForEach-Object -Begin {
         # append given name in front of permission object, and ensure any empty SACLs are on their own line
         $_ -replace
             "\(", ($object_name + " | (") -replace
-            '\)(.+)', (")`r`nSACL:    " + '$1')
+            '\)(.+)', (")`r`nSACL Header:  " + '$1')
     }
 } -End {
     $script:unique_object_count = $sid_given_names.Count
@@ -218,9 +231,9 @@ Write-Host -NoNewLine "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:
 "`r`nTotal Paths Checked:              $processed_path_count" +
 "`r`nTotal Paths Affected:             $result_path_count" +
 "`r`nTotal Explicit Security Targets:  $result_object_count" +
-"`r`nPercent of Paths Affected:        $percent_paths_affected" +
+"`r`nUnique Explicit Targets:          $unique_object_count" +
 "`r`nAverage Explicit Targets/Path:    $average_explicit_targets" +
-"`r`nUnique Explicit Targets:          $unique_object_count" |
+"`r`nPercent of Paths Affected:        $percent_paths_affected" |
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
 # stop watch and log output

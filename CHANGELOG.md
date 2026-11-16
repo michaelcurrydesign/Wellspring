@@ -13,7 +13,6 @@ and this project adheres to [Semantic Versioning].
 - [#5] - Pipeline for [Scoop Extras Bucket] deployment
   - dependent on open-sourcing
 - [#7] - Directory/File flags for narrowed search
-- [#8] - Support for runs on individual files/single dirs
 - [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
 - [#12] - Capture and log paths denied to icacls
 
@@ -26,11 +25,14 @@ and this project adheres to [Semantic Versioning].
 - Added % of total paths checked affected to footer
 - Added average explicit targets per affected path to footer
 - Added unique target count to footer
+- Implemented `-Single`, `-S` flags to run against the target path non-recursively ([#8])
 
 ### Fixed
 
 - Back-to-back parentheses (e.g. `)(`) in paths no longer parse incorrectly as objects ([#11])
 - Fixed a crash when passing a drive letter path with no trailing slash
+- Fixed a parsing error that would fail to identify certain permission headers
+- Fixed a bug where the last path checked could false-negative
 
 ## [1.0.0] - 2026-11-11
 
