@@ -173,72 +173,74 @@ ForEach-Object -Begin {
 } -Process {
     # reset group loop when path line found
     if ($_ -like "Path:*") {
-        # after first loop, always reset on path, but only flush to pipe if an object had explicit permissions
-        if ($has_started) {
-            if ($current_group.Count -gt 2) {
-                $current_group.ToArray()
-                $result_path_count++
-                # update status timer
-                # Write-Host -NoNewLine "`rElapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Paths Affected Out Of $processed_path_count Paths Checked"
+        try {
+            if (-not $has_started) { # very first path does not trigger flush
+                $has_started = $true
+                return
             }
+            if ($current_group.Count -le 2) { return } # do not flush if no explicit perms
+            #TODO: handle onlyfiles
+            #TODO: handle onlydirs
+            $current_group.ToArray()
+            $result_path_count++
+        } finally {
             $current_group.Clear()
-        # first path shouldn't trigger flush
-        } else {
-            $has_started = $true
+            $current_group.Add(("`r`n" + $_))
+            $processed_path_count++
+            if ($processed_path_count % 5000 -eq 0) { # update progress note semi-regularly
+                Write-Host -NoNewLine "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Affected Paths Found | $processed_path_count/$total_path_count Paths Processed | $(($processed_path_count / $total_path_count).ToString("P")) Done |" -ForegroundColor Green
+            }
         }
-        $current_group.Add(("`r`n" + $_))
-        $processed_path_count++
-    # process header normally
-    } elseif ($_ -like "DACL Header:*") {
-        $current_group.Add($_)
-    # if line is of type object and has an explicit perm, flag a hit
-    } elseif ($_ -like "Object:*") {
-        $current_group.Add($_)
-        $result_object_count++
+        return
     }
 
-    # Write-Host "$processed_path_count | $_"
-    # update progress note semi-regularly
-    if ($processed_path_count % 5000 -eq 0) {
-        Write-Host -NoNewLine "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Affected Paths Found | $processed_path_count/$total_path_count Paths Processed | $(($processed_path_count / $total_path_count).ToString("P")) Done |" -ForegroundColor Green
-        # Write-Host -NoNewline "`r$processed_path_count" -ForegroundColor Green
+    # process header normally
+    if ($_ -like "DACL Header:*") {
+        $current_group.Add($_)
+        return
+    }
+
+    # if line is of type object and has an explicit perm, flag a hit
+    if ($_ -like "Object:*") {
+        $current_group.Add($_)
+        $result_object_count++
+        return
     }
 } -End {
     # flush last path
-    if ($current_group.Count -gt 2) {
-        $current_group.ToArray()
-        $result_path_count++
-    }
-    $current_group.Clear()
+    if ($current_group.Count -le 2) { return }
+
+    $current_group.ToArray()
+    $result_path_count++
 } |
 ForEach-Object -Begin {
     # cache table for security lookups
     $sid_given_names = @{}
 } -Process {
-    # pass paths and headers through
-    if ($_ -notlike "Object:*") {
+    if ($_ -notlike "Object:*") { # pass nonobjects through
         $_
-    } else {
-        $sid = $_ -replace '.*;(.*)\).*', '$1'
-        # read cache
-        if ($sid_given_names.ContainsKey($sid)) {
-            $object_name = $sid_given_names[$sid]
-        # write cache
-        } else {
-            try {
-                $object_name = (New-Object System.Security.Principal.SecurityIdentifier($sid)).Translate([System.Security.Principal.NTAccount]).Value
-            } catch [System.Security.Principal.IdentityNotMappedException] {
-                $object_name = "OBJECT DELETED"
-            } catch {
-                $object_name = "UNTRANSLATEABLE UNKNOWN: $sid"
-            }
-            $sid_given_names[$sid] = $object_name
-        }
-        # append given name in front of permission object, and ensure any empty SACLs are on their own line
-        $_ -replace
-            "\(", ($object_name + " | (") -replace
-            '\)(.+)', (")`r`nSACL Header:  " + '$1')
+        return
     }
+
+    $sid = $_ -replace '.*;(.*)\).*', '$1'
+    # read cache
+    if ($sid_given_names.ContainsKey($sid)) {
+        $object_name = $sid_given_names[$sid]
+    # write cache
+    } else {
+        try {
+            $object_name = (New-Object System.Security.Principal.SecurityIdentifier($sid)).Translate([System.Security.Principal.NTAccount]).Value
+        } catch [System.Security.Principal.IdentityNotMappedException] {
+            $object_name = "OBJECT DELETED"
+        } catch {
+            $object_name = "UNTRANSLATEABLE UNKNOWN: $sid"
+        }
+        $sid_given_names[$sid] = $object_name
+    }
+    # append given name in front of permission object, and ensure any empty SACLs are on their own line
+    $_ -replace
+        "\(", ($object_name + " | (") -replace
+        '\)(.+)', (")`r`nSACL Header:  " + '$1')
 } -End {
     $script:unique_object_count = $sid_given_names.Count
 } |
