@@ -15,13 +15,14 @@ and this project adheres to [Semantic Versioning].
 - [#7] - Directory/File flags for narrowed search
 - [#8] - Support for runs on individual files/single dirs
 - [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
-- [#10] - Add option not to keep icacls restore report
+- [#12] - Capture and log paths denied to icacls
 
 ## [Unreleased]
 
 ### Added
 
 - Implemented `-Quiet`, `-Q` flags to suppress all console output ([#6])
+- Implemented `-Clean`, `-C` flags to clean up icacls restore file after use (saves considerable disk space if not needed) ([#10])
 - Added % of total paths checked affected to footer
 - Added average explicit targets per affected path to footer
 - Added unique target count to footer
@@ -47,6 +48,7 @@ and this project adheres to [Semantic Versioning].
 [1.0.0]: https://github.com/twood-mcd/wellspring/releases/v1.0.0
 
 <!-- Issues -->
+[#12]: https://github.com/twood-mcd/Wellspring/issues/12
 [#11]: https://github.com/twood-mcd/Wellspring/issues/11
 [#10]: https://github.com/twood-mcd/Wellspring/issues/10
 [#9]:  https://github.com/twood-mcd/Wellspring/issues/9

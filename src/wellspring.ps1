@@ -35,6 +35,9 @@ param (
         [string]$ReportPath, # folder to deposit reports in
 
         [Parameter(ParameterSetName = "TrueCall")]
+        [Alias("C")]
+        [switch]$Clean, # do not preserve icacls restore report if true
+        [Parameter(ParameterSetName = "TrueCall")]
         [Alias("Q")]
         [switch]$Quiet # silences standard output if true
 )
@@ -57,6 +60,7 @@ if ($PSCmdlet.ParameterSetName -eq "Version") {
 
 if ($Quiet) {
     # For script scope, send write-host to empty function (silence it)
+    # for script scope, send write-host to empty function (silence it)
     function Write-Host {}
 }
 
@@ -229,6 +233,11 @@ Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 # --------
 # Wrapup
 # --------
+
+# remove icacls restore file if flagged
+if ($Clean) {
+    Remove-Item -Path $raw_save_file
+}
 
 # Report final locations
 Write-Host "  Execution Time (Seconds):   $total_seconds"
