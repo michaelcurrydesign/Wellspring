@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning].
 - [#7] - Directory/File flags for narrowed search
 - [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
 - [#12] - Capture and log paths denied to icacls
+- [#13] - Add first-class handling of SACL objects
 
 ## [Unreleased]
 
@@ -48,10 +49,11 @@ and this project adheres to [Semantic Versioning].
 [Scoop Extras Bucket]: https://github.com/ScoopInstaller/Extras
 
 <!-- Versions -->
-[unreleased]: https://github.com/twood-mcd/wellspring/compare/v1.0.0...HEAD
+[unreleased]: https://github.com/twood-mcd/wellspring/compare/main...dev
 [1.0.0]: https://github.com/twood-mcd/wellspring/releases/v1.0.0
 
 <!-- Issues -->
+[#13]: https://github.com/twood-mcd/Wellspring/issues/13
 [#12]: https://github.com/twood-mcd/Wellspring/issues/12
 [#11]: https://github.com/twood-mcd/Wellspring/issues/11
 [#10]: https://github.com/twood-mcd/Wellspring/issues/10
