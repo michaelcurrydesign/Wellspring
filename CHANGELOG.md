@@ -12,7 +12,6 @@ and this project adheres to [Semantic Versioning].
   - dependent on open-sourcing
 - [#5] - Pipeline for [Scoop Extras Bucket] deployment
   - dependent on open-sourcing
-- [#7] - Directory/File flags for narrowed search
 - [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
 - [#12] - Capture and log paths denied to icacls
 - [#13] - Add first-class handling of SACL objects
@@ -31,6 +30,8 @@ and this project adheres to [Semantic Versioning].
 - Added `-V` shorthand for Version param
 - Added Comment-Based Help docstrings
 - Added support for running on single files
+- Implemented `-OnlyFiles`, `-F` flags to filter report for files ([#7])
+- Implemented `-OnlyDirectories`, `-D` flags to filter report for directories ([#7])
 
 ### Changed
 

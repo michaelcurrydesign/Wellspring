@@ -14,6 +14,12 @@
 .PARAMETER Clean
     Optional. -Clean or -C. Cleans up the icacls /save report file. Saves considerable disk space if the icacls report is not needed.
 
+.PARAMETER OnlyFiles
+    Optional. -OnlyFiles or -F. Restricts final report to only paths to files. Does nothing if TargetPath is to a file or -Single is set.
+
+.PARAMETER OnlyDirectories
+    Optional. -OnlyDirectories or -D. Restricts final report to only paths to directories. Does nothing if TargetPath is to a file or -Single is set.
+
 .PARAMETER Single
     Optional. -Single or -S. When passed with a directory TargetPath, runs against the directory non-recursively (recursive is default behavior). If TargetPath is to a file, this flag is implicit.
 
@@ -62,6 +68,12 @@ param (
         [Alias("C")]
         [switch]$Clean, # do not preserve icacls restore report if true
         [Parameter(ParameterSetName = "TrueCall")]
+        [Alias("F")]
+        [switch]$OnlyFiles, # limits wellspring report to files
+        [Parameter(ParameterSetName = "TrueCall")]
+        [Alias("D")]
+        [switch]$OnlyDirectories, # limits wellspring report to directories
+        [Parameter(ParameterSetName = "TrueCall")]
         [Alias("S")]
         [switch]$Single, # target single item non-recursively if true
         [Parameter(ParameterSetName = "TrueCall")]
@@ -79,15 +91,6 @@ if ($PSCmdlet.ParameterSetName -eq "Version") {
     $current_release_date = "2026-11-11"
     Write-Host "Current Wellspring version:`r`n$current_version - Released $current_release_date"
     exit
-}
-
-# --------
-# QUIET FLAG HANDLING
-# --------
-
-if ($Quiet) {
-    # for script scope, send write-host to empty function (silence it)
-    function Write-Host {}
 }
 
 # --------
@@ -120,7 +123,20 @@ $unique_object_count = 0
 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
 # --------
-# icacls Report
+# FLAG PRE-HANDLING
+# --------
+
+if ($Quiet) { # for script scope, send write-host to empty function (silence it)
+    function Write-Host {}
+}
+
+if ($Single -or $target_is_file) { # Only-x flags are meaningless on single runs of all kinds
+    $OnlyFiles = $false
+    $OnlyDirectories = $false
+}
+
+# --------
+# ICACLS REPORT
 # --------
 
 # read raw perms and write restorable save file
@@ -182,8 +198,19 @@ ForEach-Object -Begin {
                 return
             }
             if ($current_group.Count -le 2) { return } # do not flush if no explicit perms
-            #TODO: handle onlyfiles
-            #TODO: handle onlydirs
+
+            if ($OnlyFiles -Or $OnlyDirectories) { # handle filtering flags #TODO: 2026-11-16 twood | Find some better way to lay out this check block, this is a mess
+                $test_path = $current_group[0] -replace '\s*Path:\s*', "" #
+                if ($OnlyFiles -and -not (Test-Path $test_path -PathType Leaf)) { # do not flush if is not file when OnlyFile
+                    $result_object_count = $result_object_count - ($current_group.Count - 2)
+                    return
+                }
+                if ($OnlyDirectories -and -not (Test-Path $test_path -PathType Container)) { # do not flush if is not dir when OnlyDirectories
+                    $result_object_count = $result_object_count - ($current_group.Count - 2)
+                    return
+                }
+            }
+
             $current_group.ToArray()
             $result_path_count++
         } finally {
@@ -212,6 +239,17 @@ ForEach-Object -Begin {
 } -End {
     # flush last path
     if ($current_group.Count -le 2) { return }
+    if ($OnlyFiles -Or $OnlyDirectories) { # handle filtering flags
+        $test_path = $current_group[0] -replace '\s*Path:\s*', "" #
+        if ($OnlyFiles -and -not (Test-Path $test_path -PathType Leaf)) { # do not flush if is not file when OnlyFile
+            $result_object_count = $result_object_count - ($current_group.Count - 2)
+            return
+        }
+        if ($OnlyDirectories -and -not (Test-Path $test_path -PathType Container)) { # do not flush if is not dir when OnlyDirectories
+            $result_object_count = $result_object_count - ($current_group.Count - 2)
+            return
+        }
+    }
 
     $current_group.ToArray()
     $result_path_count++
