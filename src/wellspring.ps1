@@ -135,6 +135,15 @@ if ($Single -or $target_is_file) { # Only-x flags are meaningless on single runs
     $OnlyDirectories = $false
 }
 
+if ($OnlyFiles -and $OnlyDirectories) {
+    Write-Error "ERROR: Bad arguments. OnlyFiles and OnlyDirectories cannot both be true."
+}
+$active_flags = ("$(if ($Clean) { "Clean" }) " + # build flag string. note that Quiet (and any future flags that do not affect report output) are not included
+    "$(if ($OnlyFiles) { "OnlyFiles" }) " +
+    "$(if ($OnlyDirectories) { "OnlyDirectories" }) " +
+    "$(if ($Single) { "Single" })") -replace '\s+(?!\s*$)', ", "
+if ($active_flags -match '^\s*$') { $active_flags = "N/A"}
+
 # --------
 # ICACLS REPORT
 # --------
@@ -166,8 +175,9 @@ Write-Host "  Isolating explicit permissions..."
 "This report isolates all explicit ACL perms at or under the root path." +
 "`r`n(For human reference and audit use, not for command line ACL restoration)" +
 "`r`n`r`n----------------`r`n" +
-"`r`nRoot Path:  $($target_path_full -replace '\\\\\?\\', '')" +
-"`r`nGenerated:  $current_timestamp" +
+"`r`nRoot Path:     $($target_path_full -replace '\\\\\?\\', '')" +
+"`r`nGenerated:     $current_timestamp" +
+"`r`nActive Flags:  $active_flags" +
 "`r`n`r`n----------------" |
 Set-Content -LiteralPath $interpreted_save_file -Encoding utf8
 

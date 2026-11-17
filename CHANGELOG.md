@@ -15,7 +15,6 @@ and this project adheres to [Semantic Versioning].
 - [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
 - [#12] - Capture and log paths denied to icacls
 - [#13] - Add first-class handling of SACL objects
-- [#14] - Capture and log flags affecting output
 
 ## [Unreleased]
 
@@ -32,6 +31,7 @@ and this project adheres to [Semantic Versioning].
 - Added support for running on single files
 - Implemented `-OnlyFiles`, `-F` flags to filter report for files ([#7])
 - Implemented `-OnlyDirectories`, `-D` flags to filter report for directories ([#7])
+- Added active flags list to report header ([#14])
 
 ### Changed
 
