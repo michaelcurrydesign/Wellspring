@@ -100,7 +100,6 @@ if ($PSCmdlet.ParameterSetName -eq "Version") {
 # resolve input paths
 $target_path_full = "\\?\$((Convert-Path -Path $TargetPath) -replace '(.*)\\$', '$1')" -replace '\\\\\?\\(.*):$', '$1:\'
 $report_folder_full = "\\?\$((Convert-Path -Path $ReportPath) -replace '(.*)\\$', '$1')" -replace '\\\\\?\\(.*):$', '$1:\'
-$target_is_file = Test-Path $target_path_full -PathType Leaf
 
 # resolve output paths
 $current_timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
@@ -110,17 +109,23 @@ $interpreted_save_file = $raw_save_file -replace "raw", "explicit-only"
 
 # define target components
 $target_leaf = Split-Path -Path $target_path_full -Leaf
-$target_leaf_pattern = [regex]::Escape($target_leaf)
 $target_parent = (Split-Path -Path $target_path_full -Parent) -replace '\\\\\?\\', ""  # this is the part of the path that icacls excludes from its report, annoyingly
 if ($target_parent -eq "") { $target_parent = $target_path_full -replace '\\$', "" } # handle drive letter without parent
 
-# create tracking objects
+# tracking objects
 $total_path_count = 0
 $processed_path_count = 0
 $result_path_count = 0
 $result_object_count = 0
 $unique_object_count = 0
 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+
+# buffers & caches
+$sid_given_names = @{} # sid translation cache
+$report_write_buffer = [System.Collections.Generic.List[string]]::new()
+
+# state vars
+$target_is_file = Test-Path $target_path_full -PathType Leaf # flag for implicit -S call
 
 # --------
 # FLAG PRE-HANDLING
@@ -144,6 +149,7 @@ $active_flags = ("$(if ($Clean) { "Clean" }) " + # build flag string. note that 
     "$(if ($OnlyDirectories) { "OnlyDirectories" }) " +
     "$(if ($Single) { "Single" })") -replace '\s+(?!\s*$)', ", "
 if ($active_flags -match '^\s*$') { $active_flags = "N/A"}
+$active_flags = $active_flags.Trim()
 
 # --------
 # ICACLS REPORT
@@ -167,7 +173,7 @@ if ($total_path_count -eq 0) {
 Write-Host "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $total_path_count Paths Scanned" -ForegroundColor Green
 
 # --------
-# Explicit-Only Report
+# REPORT HEADER
 # --------
 
 Write-Host "  Isolating explicit permissions..."
@@ -182,98 +188,40 @@ Write-Host "  Isolating explicit permissions..."
 "`r`n`r`n----------------" |
 Set-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
-# label each object type and group by path
-Get-Content -LiteralPath $raw_save_file -Encoding unicode |
-# label and split lines (note that SACLs are split later, near the end)
-# TODO: 2026-11-13 twood | Object header check can surely be optimized better, currently fairly expensive to address a rare edge case
-ForEach-Object {
-    $_ -replace
-        '(^[a-zA-Z]+:[a-zA-Z]*)\(', ("DACL Header:  " + '$1' + "`r`nObject:       (") -replace
-        '(?<=Object:       .*)\)\(', ")`r`nObject:       (" -replace
-        '^(?!DACL Header:\s*)(.*)', 'Path:         $1' -split
-        "`r`n"
-} |
-Select-String -Pattern 'Object:       \(A;.*ID.*;' -NotMatch | # minor speedup by removing known non-matches
-# isolate paths carrying objects with explicit permissions
-ForEach-Object -Begin {
-    # explicit permission grouping variables
-    $has_started = $false
-    $current_group = New-Object System.Collections.Generic.List[string]
-} -Process {
-    # reset group loop when path line found
-    if ($_ -like "Path:*") {
-        $this_path_string = $_ -replace '(\s*Path:\s*)(.*)', ('$1' + $target_parent + '\$2') -replace '\\$', ""
-        try {
-            if (-not $has_started) { # very first path does not trigger flush
-                $has_started = $true
-                return
-            }
-            if ($current_group.Count -le 2) { return } # do not flush if no explicit perms
+# --------
+# REPORT BODY
+# --------
 
-            if ($OnlyFiles -Or $OnlyDirectories) { # handle filtering flags #TODO: 2026-11-16 twood | Find some better way to lay out this check block, this is a mess
-                $test_path = $current_group[0] -replace '\s*Path:\s*', "" #
-                if ($OnlyFiles -and -not (Test-Path $test_path -PathType Leaf)) { # do not flush if is not file when OnlyFile
-                    $result_object_count = $result_object_count - ($current_group.Count - 2)
-                    return
-                }
-                if ($OnlyDirectories -and -not (Test-Path $test_path -PathType Container)) { # do not flush if is not dir when OnlyDirectories
-                    $result_object_count = $result_object_count - ($current_group.Count - 2)
-                    return
-                }
-            }
+Get-Content -LiteralPath $raw_save_file -Encoding unicode -ReadCount 2 | #TODO: test without script: prefixes once measurement is off
+& { process { # parse all objects to only target objects and relevant labelled lines
+    $script:processed_path_count++
 
-            $current_group.ToArray()
-            $result_path_count++
-        } finally {
-            $current_group.Clear()
-            $current_group.Add("`r`n$this_path_string")
-            $processed_path_count++
-            if ($processed_path_count % 5000 -eq 0) { # update progress note semi-regularly
-                Write-Host -NoNewLine "`r  Elapsed Time: $($stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $result_path_count Affected Paths Found | $processed_path_count/$total_path_count Paths Processed | $(($processed_path_count / $total_path_count).ToString("P")) Done |" -ForegroundColor Green
-            }
+    $path_obj = $_
+    $path_obj[1] = $path_obj[1] -replace '\(', "`r`nObject:       ("
+
+    if ($path_obj[1] -match '\(A;(?:(?!ID)[^;])*;') { # find objects without ID in inheritance
+        $path_string = "$target_parent\$($path_obj[0])" -replace '\\$', ""
+        if ($OnlyFiles -or $OnlyDirectories) { # apply flag filters at very top of pipe when path details are grouped
+            $is_leaf = Test-Path $path_string -PathType Leaf
+            if ($OnlyFiles -and -not $is_leaf) { return }
+            if ($OnlyDirectories -and $is_leaf) { return }
         }
-        return
+        $script:result_path_count++
+        # unpack each item onto its own row and label accordingly
+        "`r`nPath:         $path_string`r`nDACL Header:  $($path_obj[1])" -replace
+            '\r\nObject:       \(A;.*ID.*\)', "" -replace
+            '(S:[a-zA-Z_]*)$', ("`r`nSACL Header:  " + '$1') -split
+            "`r`n"
+        return # TODO: 2026-11-18 twood | Adjust above to handle SACL objects if they do exist (#13)
     }
-
-    # process header normally
-    if ($_ -like "DACL Header:*") {
-        $current_group.Add($_)
-        return
-    }
-
-    # if line is of type object and has an explicit perm, flag a hit
-    if ($_ -like "Object:*") {
-        $current_group.Add($_)
-        $result_object_count++
-        return
-    }
-} -End {
-    # flush last path
-    if ($current_group.Count -le 2) { return }
-    if ($OnlyFiles -Or $OnlyDirectories) { # handle filtering flags
-        $test_path = $current_group[0] -replace '\s*Path:\s*', "" #
-        if ($OnlyFiles -and -not (Test-Path $test_path -PathType Leaf)) { # do not flush if is not file when OnlyFile
-            $result_object_count = $result_object_count - ($current_group.Count - 2)
-            return
-        }
-        if ($OnlyDirectories -and -not (Test-Path $test_path -PathType Container)) { # do not flush if is not dir when OnlyDirectories
-            $result_object_count = $result_object_count - ($current_group.Count - 2)
-            return
-        }
-    }
-
-    $current_group.ToArray()
-    $result_path_count++
-} |
-ForEach-Object -Begin {
-    # cache table for security lookups
-    $sid_given_names = @{}
-} -Process {
+}} |
+& { process { #translate object SIDs to names
     if ($_ -notlike "Object:*") { # pass non-objects through
         $_
         return
     }
 
+    $script:result_object_count++
     $sid = $_ -replace '.*;(.*)\).*', '$1'
     # read cache
     if ($sid_given_names.ContainsKey($sid)) {
@@ -289,15 +237,31 @@ ForEach-Object -Begin {
         }
         $sid_given_names[$sid] = $object_name
     }
-    # append given name in front of permission object, and ensure any empty SACLs are on their own line
-    $_ -replace
-        "\(", ($object_name + " | (") -replace
-        '\)(.+)', (")`r`nSACL Header:  " + '$1')
-} -End {
-    $script:unique_object_count = $sid_given_names.Count
-} |
-Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
+    # append given name in front of permission object
+    $_ -replace "\(", ($object_name + " | (")
+    return
+}} |
+& { process { # batches add-contents to once per path, instead of every line. Writes report body
+    # NOTE: Batching has a negligible performance benefit on small datasets, but saves considerable time on large sets
+    if ([string]::IsNullOrEmpty($_)) {
+        if ($script:processed_path_count % 5000 -eq 0) { # update progress note semi-regularly
+            Write-Host -NoNewLine "`r  Elapsed Time: $($script:stopwatch.Elapsed.ToString("hh\:mm\:ss\.ff")) | $script:result_path_count Affected Paths Found | $script:processed_path_count/$script:total_path_count Paths Processed | $(($script:processed_path_count / $script:total_path_count).ToString("P")) Done |" -ForegroundColor Green
+        }
+        $report_write_buffer.Add($_)
+        Add-Content -LiteralPath $interpreted_save_file -Encoding utf8 -Value $report_write_buffer
+        $report_write_buffer.Clear()
+        return
+    }
 
+    $report_write_buffer.Add($_)
+}}
+Add-Content -LiteralPath $interpreted_save_file -Encoding utf8 -Value $report_write_buffer # flush final buffer
+
+# --------
+# REPORT FOOTER
+# --------
+
+$unique_object_count = $sid_given_names.Count
 $percent_paths_affected = ($result_path_count / $processed_path_count).ToString("P")
 $average_explicit_targets = 0
 try {
@@ -318,8 +282,8 @@ Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 # stop watch and log output
 $stopwatch.Stop()
 $total_seconds = $stopwatch.Elapsed.TotalSeconds
-"`r`nExecution Time (Seconds):         $([Math]::Round($total_seconds, 6))" +
-"`r`nAvg. Time Per Path (Seconds):     $([Math]::Round($total_seconds / $processed_path_count, 6))" |
+"`r`nExecution Time (Seconds):         $(($total_seconds).ToString("F6"))" +
+"`r`nAvg. Time Per Path (Seconds):     $(($total_seconds / $processed_path_count).ToString("F6"))" |
 Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
 
 # --------

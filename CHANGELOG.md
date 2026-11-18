@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning].
 
 ### Changed
 
-- Assorted code optimizations to improve execution time
+- Total rewrite of report pipe to cut its execution time by ~5.6x (45s to 8s). Overall program execution time reduced by a lesser multiple (2.1x in my benchmark, 70s to 33s), as icacls is now the primary time consumer and cannot be further optimized within Wellspring
 
 ### Fixed
 

@@ -57,7 +57,7 @@ It's that easy!
 > [!NOTE]
 > Speed will vary considerably environment to environment, and especially by whether or not the script is executing on the target machine. Always [run on the target machine][Enter-PSSession] if you can, the difference is night and day.
 >
-> For a rough order of magnitude of speed, my own configuration runs between ~0.0002 to ~0.0004 seconds per path checked, depending on the density of paths with explicit perms.
+> For a rough order of magnitude of speed, my own configuration runs around ~0.00007-0.00008 seconds per path checked (around 13k paths/second), depending on the density of paths with explicit perms. Higher explicit perm density necessarily increases runtime.
 
 > [!NOTE]
 > Windows evaluates drive-letter-only paths differently than others. `C:` and `C:\` potentially point different places, if you are intending to path to the C: drive, use `C:\`. Make sure you've got the backslash!
