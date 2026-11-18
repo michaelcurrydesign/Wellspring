@@ -14,7 +14,6 @@ and this project adheres to [Semantic Versioning].
   - dependent on open-sourcing
 - [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
 - [#12] - Capture and log paths denied to icacls
-- [#13] - Add first-class handling of SACL objects
 
 ## [Unreleased]
 
@@ -32,6 +31,7 @@ and this project adheres to [Semantic Versioning].
 - Implemented `-OnlyFiles`, `-F` flags to filter report for files ([#7])
 - Implemented `-OnlyDirectories`, `-D` flags to filter report for directories ([#7])
 - Added active flags list to report header ([#14])
+- Added adequate consideration of SACLs to parse correctly in the event they exist. I think. Maybe. :3 ([#13])
 
 ### Changed
 

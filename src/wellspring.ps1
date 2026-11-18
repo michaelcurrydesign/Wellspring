@@ -108,7 +108,6 @@ $raw_save_file = $report_folder_full + "\backup_ACLs_${current_timestamp_filenam
 $interpreted_save_file = $raw_save_file -replace "raw", "explicit-only"
 
 # define target components
-$target_leaf = Split-Path -Path $target_path_full -Leaf
 $target_parent = (Split-Path -Path $target_path_full -Parent) -replace '\\\\\?\\', ""  # this is the part of the path that icacls excludes from its report, annoyingly
 if ($target_parent -eq "") { $target_parent = $target_path_full -replace '\\$', "" } # handle drive letter without parent
 
@@ -192,7 +191,7 @@ Set-Content -LiteralPath $interpreted_save_file -Encoding utf8
 # REPORT BODY
 # --------
 
-Get-Content -LiteralPath $raw_save_file -Encoding unicode -ReadCount 2 | #TODO: test without script: prefixes once measurement is off
+Get-Content -LiteralPath $raw_save_file -Encoding unicode -ReadCount 2 |
 & { process { # parse all objects to only target objects and relevant labelled lines
     $script:processed_path_count++
 
@@ -210,9 +209,9 @@ Get-Content -LiteralPath $raw_save_file -Encoding unicode -ReadCount 2 | #TODO: 
         # unpack each item onto its own row and label accordingly
         "`r`nPath:         $path_string`r`nDACL Header:  $($path_obj[1])" -replace
             '\r\nObject:       \(A;.*ID.*\)', "" -replace
-            '(S:[a-zA-Z_]*)$', ("`r`nSACL Header:  " + '$1') -split
+            '(S:[a-zA-Z_]*)($|\()', ("`r`nSACL Header:  " + '$1') -split
             "`r`n"
-        return # TODO: 2026-11-18 twood | Adjust above to handle SACL objects if they do exist (#13)
+        return
     }
 }} |
 & { process { #translate object SIDs to names
