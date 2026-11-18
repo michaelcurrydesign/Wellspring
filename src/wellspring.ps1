@@ -52,15 +52,15 @@
 [CmdletBinding(DefaultParameterSetName="TrueCall")]
 param (
         # reply with version
-        [Parameter(Mandatory=$true, ParameterSetName = "Version")]
+        [Parameter(Mandatory = $true, ParameterSetName = "Version")]
         [Alias("V")]
         [switch]$Version,
 
         # require params and validate that directory paths actually exists
-        [Parameter(Mandatory=$true, Position = 0, ParameterSetName = "TrueCall")]
+        [Parameter(Mandatory = $true, Position = 0, ParameterSetName = "TrueCall")]
         [ValidateScript({Test-Path ($_ -replace '\"', "")})]
         [string]$TargetPath, # topmost folder to recursively get ACLs of
-        [Parameter(Mandatory=$true, Position = 1, ParameterSetName = "TrueCall")]
+        [Parameter(Mandatory = $true, Position = 1, ParameterSetName = "TrueCall")]
         [ValidateScript({Test-Path ($_ -replace '\"', "") -PathType Container})]
         [string]$ReportPath, # folder to deposit reports in
 
@@ -138,6 +138,7 @@ if ($Single -or $target_is_file) { # Only-x flags are meaningless on single runs
 if ($OnlyFiles -and $OnlyDirectories) {
     Write-Error "ERROR: Bad arguments. OnlyFiles and OnlyDirectories cannot both be true."
 }
+
 $active_flags = ("$(if ($Clean) { "Clean" }) " + # build flag string. note that Quiet (and any future flags that do not affect report output) are not included
     "$(if ($OnlyFiles) { "OnlyFiles" }) " +
     "$(if ($OnlyDirectories) { "OnlyDirectories" }) " +
