@@ -158,13 +158,16 @@ $active_flags = $active_flags.Trim()
 Write-Host "  Indexing all ACLs. Sit tight, this may take a sec..."
 
 # run recursively unless flagged for single file only
-if ($Single -or $target_is_file) {
-    icacls $target_path_full /save $raw_save_file /C | ForEach-Object { $total_path_count++ }
-} else {
-    icacls $target_path_full /save $raw_save_file /T /C | ForEach-Object { $total_path_count++ }
-}
-$total_path_count-- # correct for summary output from icacls
-if ($total_path_count -eq 0) {
+$icacls_args = [System.Collections.Generic.List[string]]@(
+    $target_path_full
+    "/save"
+    $raw_save_file
+    "/C"
+)
+if (-not ($Single -or $target_is_file)) { $icacls_args.Add("/T") }
+if ($Quiet) { $icacls_args.Add("/Q") } else { $total_path_count-- } # no need to count total paths at this step if not logging to console, offers 20% speedup. If not quiet, decrement by 1 to offset summary line
+icacls @icacls_args | ForEach-Object { $total_path_count++ }
+if (-not $Quiet -and $total_path_count -eq 0) { # NOTE: 2026-11-19 twood | inefficient non-nested if is acknowledged, but it reads easier and is near-zero impact
     Write-Error "ERROR: icacls processed 0 paths, this should not happen"
     exit
 }

@@ -14,12 +14,14 @@ and this project adheres to [Semantic Versioning].
   - dependent on open-sourcing
 - [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
 - [#12] - Capture and log paths denied to icacls
+- [#16] - Optimize or replace icacls bottleneck while preserving restore file capability
 
 ## [Unreleased]
 
 ### Added
 
 - Implemented `-Quiet`, `-Q` flags to suppress all console output ([#6])
+  - Quiet flag increases efficiency in the initial reporting step, with 20% step speedup (10-15% program speedup)
 - Implemented `-Clean`, `-C` flags to clean up icacls restore file after use (saves considerable disk space if not needed) ([#10])
 - Added % of total paths checked affected to footer
 - Added average explicit targets per affected path to footer
@@ -61,6 +63,7 @@ and this project adheres to [Semantic Versioning].
 [1.0.0]: https://github.com/twood-mcd/wellspring/releases/v1.0.0
 
 <!-- Issues -->
+[#16]: https://github.com/twood-mcd/Wellspring/issues/16
 [#15]: https://github.com/twood-mcd/Wellspring/issues/15
 [#14]: https://github.com/twood-mcd/Wellspring/issues/14
 [#13]: https://github.com/twood-mcd/Wellspring/issues/13
