@@ -31,6 +31,14 @@
 
 .PARAMETER Quiet
     Optional. Switch. -Quiet or -Q. Suppresses all progress logging, keeps terminal silent throughout run excepting errors.
+
+.NOTES
+    Author:        Thalia Wood (twood-mcd (work), or polygeist111 (personal))
+    Version:       1.1.1
+    Release Date:  2026-11-20
+
+.LINK
+    https://github.com/twood-mcd/Wellspring
 #>
 
 #Requires -Version 5.1
@@ -104,7 +112,7 @@ param (
 
 # report version, if requested
 if ($PSCmdlet.ParameterSetName -eq "Version") {
-    $current_version = "v1.1.0"
+    $current_version = "v1.1.1"
     $current_release_date = "2026-11-20"
     Write-Host "Current Wellspring version:`r`n$current_version - Released $current_release_date"
     exit

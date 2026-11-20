@@ -20,12 +20,9 @@ It generates two timestamped output files:
 - A full `icacls /save` report, for documentation and recovery
 
 ## Installation
-For the time being, GitHub is the only source for Wellspring. The script can be downloaded manually from the [latest release], or with PowerShell.
+For the time being, GitHub is the only source for Wellspring. The script can be downloaded manually from the [latest release]
 
-```powershell
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/twood-mcd/wellspring/main/src/wellspring.ps1" -OutFile "C:\path\to\your\wellspring.ps1"
-```
-The script can of course be invoked using the invocation operator (`& C:\path\to\wellspring.ps1 <args>`), but if you prefer to call it by name you can add it to your PATH. To do so, navigate to or create (not covered here) a folder on your PATH on the target machine, and create a new file inside it named `wellspring.bat`. Open the file, and write the following contents:
+The script can of course be invoked using the invocation operator (`& C:\path\to\your\wellspring.ps1 <args>`), but if you prefer to call it by name you can add it to your PATH. To do so, navigate to or create (not covered here) a folder on your PATH on the target machine, and create a new file inside it named `wellspring.bat`. Open the file, and write the following contents:
 ```batch
 @ECHO OFF
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\path\to\your\wellspring.ps1" %*
@@ -33,7 +30,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\path\to\your\wellspr
 Open a fresh terminal and it will be callable directly.
 
 ## Use
-All examples will call Wellspring from the PATH, but know that any call to `wellspring` can be replaced by `& C:\path\to\your\wellspring.ps1`.
+Where possible, examples will call Wellspring from the PATH, but know that any call to `wellspring` can be replaced by `& C:\path\to\your\wellspring.ps1`.
 
 To get the installed version, run
 ```powershell
@@ -44,15 +41,17 @@ Wellspring accepts two required arguments:
 - `TargetPath`: First argument. A valid directory path. This is the directory that will be recursively analyzed.
 - `ReportPath`: Second argument. A valid directory path. This is where output reports will be created.
 
-Note that at this time Wellspring does not support running on individual files or non-recursively, but that it is planned for a future update.
 
-**Example:**
+To see a full list of flags and options, run the following:
+```powershell
+Get-Help C:\path\to\your\wellspring.ps1 -Detailed
+```
+Note that if you use the `.bat` trick for calling from PATH this will not work, you must pass Get-Help the actual path to the script
+
+**Example Usage:**
 ```powershell
 wellspring 'C:\path\to\your\target\dir' 'C:\path\to\your\reports\dir'
 ```
-
-
-It's that easy!
 
 > [!NOTE]
 > Speed will vary considerably environment to environment, and especially by whether or not the script is executing on the target machine. Always [run on the target machine][Enter-PSSession] if you can, the difference is night and day.
