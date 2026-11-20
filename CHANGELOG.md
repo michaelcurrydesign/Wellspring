@@ -20,6 +20,16 @@ and this project adheres to [Semantic Versioning].
 
 - /
 
+## [1.1.1] - 2026-11-20
+
+### Added
+
+- Authorship, version, and repo link to help comments
+
+### Changed
+
+- Adjusted README for new release particularities that had been omitted
+
 ## [1.1.0] - 2026-11-20
 
 ### Added
@@ -69,6 +79,7 @@ and this project adheres to [Semantic Versioning].
 
 <!-- Versions -->
 [unreleased]: https://github.com/twood-mcd/wellspring/compare/main...dev
+[1.1.1]: https://github.com/twood-mcd/wellspring/releases/v1.1.1
 [1.1.0]: https://github.com/twood-mcd/wellspring/releases/v1.1.0
 [1.0.0]: https://github.com/twood-mcd/wellspring/releases/v1.0.0
 
