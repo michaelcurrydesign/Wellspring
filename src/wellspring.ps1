@@ -104,8 +104,8 @@ param (
 
 # report version, if requested
 if ($PSCmdlet.ParameterSetName -eq "Version") {
-    $current_version = "v1.0.0"
-    $current_release_date = "2026-11-11"
+    $current_version = "v1.1.0"
+    $current_release_date = "2026-11-20"
     Write-Host "Current Wellspring version:`r`n$current_version - Released $current_release_date"
     exit
 }

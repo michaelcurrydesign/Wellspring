@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+- /
+
+## [1.1.0] - 2026-11-20
+
 ### Added
 
 - Implemented `-Quiet`, `-Q` flags to suppress all console output ([#6])
@@ -65,6 +69,7 @@ and this project adheres to [Semantic Versioning].
 
 <!-- Versions -->
 [unreleased]: https://github.com/twood-mcd/wellspring/compare/main...dev
+[1.1.0]: https://github.com/twood-mcd/wellspring/releases/v1.1.0
 [1.0.0]: https://github.com/twood-mcd/wellspring/releases/v1.0.0
 
 <!-- Issues -->
