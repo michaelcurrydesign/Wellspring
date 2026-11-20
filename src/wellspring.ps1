@@ -6,25 +6,25 @@
     -Version or -V. Passed with no other arguments, returns the Wellspring version.
 
 .PARAMETER TargetPath
-    Required. Positional (0). A valid path to the directory or file to assess.
+    Required. String. Positional (0). A valid path to the directory or file to assess.
 
 .PARAMETER ReportPath
-    Required. Positional (1). A valid path to the directory to write the report file to.
+    Required. String. Positional (1). A valid path to the directory to write the report file to.
 
 .PARAMETER Clean
-    Optional. -Clean or -C. Cleans up the icacls /save report file. Saves considerable disk space if the icacls report is not needed.
+    Optional. Switch. -Clean or -C. Cleans up the icacls /save report file. Saves considerable disk space if the icacls report is not needed.
 
 .PARAMETER OnlyFiles
-    Optional. -OnlyFiles or -F. Restricts final report to only paths to files. Does nothing if TargetPath is to a file or -Single is set.
+    Optional. Switch. -OnlyFiles or -F. Restricts final report to only paths to files. Does nothing if TargetPath is to a file or -Single is set.
 
 .PARAMETER OnlyDirectories
-    Optional. -OnlyDirectories or -D. Restricts final report to only paths to directories. Does nothing if TargetPath is to a file or -Single is set.
+    Optional. Switch. -OnlyDirectories or -D. Restricts final report to only paths to directories. Does nothing if TargetPath is to a file or -Single is set.
 
 .PARAMETER Single
-    Optional. -Single or -S. When passed with a directory TargetPath, runs against the directory non-recursively (recursive is default behavior). If TargetPath is to a file, this flag is implicit.
+    Optional. Switch. -Single or -S. When passed with a directory TargetPath, runs against the directory non-recursively (recursive is default behavior). If TargetPath is to a file, this flag is implicit.
 
 .PARAMETER Quiet
-    Optional. -Quiet or -Q. Suppresses all progress logging, keeps terminal silent throughout run excepting errors.
+    Optional. Switch. -Quiet or -Q. Suppresses all progress logging, keeps terminal silent throughout run excepting errors.
 #>
 
 #Requires -Version 5.1
@@ -49,7 +49,7 @@
 # PARAMETERS
 # --------
 
-[CmdletBinding(DefaultParameterSetName="TrueCall")]
+[CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = "TrueCall")]
 param (
         # reply with version
         [Parameter(Mandatory = $true, ParameterSetName = "Version")]
@@ -130,6 +130,11 @@ $target_is_file = Test-Path $target_path_full -PathType Leaf # flag for implicit
 # FLAG PRE-HANDLING
 # --------
 
+if ($OnlyFiles -and $OnlyDirectories) {
+    Write-Error "ERROR: Bad arguments. OnlyFiles and OnlyDirectories cannot both be true."
+    exit
+}
+
 if ($Quiet) { # for script scope, send write-host to empty function (silence it)
     function Write-Host {}
 }
@@ -139,9 +144,6 @@ if ($Single -or $target_is_file) { # Only-x flags are meaningless on single runs
     $OnlyDirectories = $false
 }
 
-if ($OnlyFiles -and $OnlyDirectories) {
-    Write-Error "ERROR: Bad arguments. OnlyFiles and OnlyDirectories cannot both be true."
-}
 
 $active_flags = ("$(if ($Clean) { "Clean" }) " + # build flag string. note that Quiet (and any future flags that do not affect report output) are not included
     "$(if ($OnlyFiles) { "OnlyFiles" }) " +
@@ -212,7 +214,7 @@ Get-Content -LiteralPath $raw_save_file -Encoding unicode -ReadCount 2 |
         # unpack each item onto its own row and label accordingly
         "`r`nPath:         $path_string`r`nDACL Header:  $($path_obj[1])" -replace
             '\r\nObject:       \(A;.*ID.*\)', "" -replace
-            '(S:[a-zA-Z_]*)($|\()', ("`r`nSACL Header:  " + '$1') -split
+            '(S:[a-zA-Z_]*)(?:$|\()', ("`r`nSACL Header:  " + '$1') -split
             "`r`n"
         return
     }
@@ -262,6 +264,11 @@ Add-Content -LiteralPath $interpreted_save_file -Encoding utf8 -Value $report_wr
 # --------
 # REPORT FOOTER
 # --------
+
+if ($result_path_count -eq 0) {
+    "  No explicit permissions ^_^" |
+    Add-Content -LiteralPath $interpreted_save_file -Encoding utf8
+}
 
 $unique_object_count = $sid_given_names.Count
 $percent_paths_affected = ($result_path_count / $processed_path_count).ToString("P")
