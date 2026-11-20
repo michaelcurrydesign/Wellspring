@@ -334,4 +334,4 @@ if ($Clean) {
 # Report final locations
 Write-Host "  Execution Time (Seconds):   $total_seconds"
 Write-Host "  icacls Restore File:        `"$($raw_save_file -replace '\\\\\?\\', '')`"" + `
-"`r`n  Explicit Permissions List:  `"$($interpreted_save_file -replace '\\\\\?\\', '')`""
+    "`r`n  Explicit Permissions List:  `"$($interpreted_save_file -replace '\\\\\?\\', '')`""
