@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning].
   - dependent on open-sourcing
 - [#9] - Improved progress tracking (regular clock-based updates instead of pipeline event-based)
 - [#16] - Optimize or replace icacls bottleneck while preserving restore file capability
-- Break out key steps into functions for better visual organization
+- Reorganize code structure for better visual clarity
 
 ## [Unreleased]
 
@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning].
 - Implemented `-OnlyDirectories`, `-D` flags to filter report for directories ([#7])
 - Added active flags list to report header ([#14])
 - Added adequate consideration of SACLs to parse correctly in the event they exist. I think. Maybe. :3 ([#13])
-- Implemented param `-ErrorLoggingMode`, `-E` to set handling for icacls path access errors ([#13]):
+- Implemented param `-ErrorLoggingMode`, `-E` to set handling for icacls path access errors ([#12]):
   - 1 (Default): Log in report file.
   - 2: Log to stderr.
   - 3: Silence completely.
