@@ -34,8 +34,8 @@
 
 .NOTES
     Author:        Thalia Wood (twood-mcd (work), or polygeist111 (personal))
-    Version:       1.1.1
-    Release Date:  2026-11-20
+    Version:       1.2.0
+    Release Date:  2026-12-11
 
 .LINK
     https://github.com/twood-mcd/Wellspring
@@ -112,8 +112,8 @@ param (
 
 # report version, if requested
 if ($PSCmdlet.ParameterSetName -eq "Version") {
-    $current_version = "v1.1.1"
-    $current_release_date = "2026-11-20"
+    $current_version = "v1.2.0"
+    $current_release_date = "2026-12-11"
     Write-Host "Current Wellspring version:`r`n$current_version - Released $current_release_date"
     exit
 }
@@ -341,5 +341,5 @@ if ($Clean) {
 
 # Report final locations
 Write-Host "  Execution Time (Seconds):   $total_seconds"
-Write-Host "  icacls Restore File:        `"$($raw_save_file -replace '\\\\\?\\', '')`"" + `
+Write-Host "  icacls Restore File:        `"$($raw_save_file -replace '\\\\\?\\', '')`"" +
     "`r`n  Explicit Permissions List:  `"$($interpreted_save_file -replace '\\\\\?\\', '')`""
