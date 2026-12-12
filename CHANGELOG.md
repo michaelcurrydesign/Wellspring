@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog],
 and this project adheres to [Semantic Versioning].
 
 ## Planned
-- [#3] - Open source license ([MIT] preferred)
+
 - [#4] - Pipeline for [PowerShell Gallery] publishing
   - Update getting-started guide to match
   - dependent on open-sourcing
@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning].
 ## [Unreleased]
 
 - /
+
+## [1.1.2] - 2026-12-11
+
+### Added
+
+- Wellspring is public and open source! It is [MIT-licensed][MIT] :\) ([#3])
 
 ## [1.1.1] - 2026-11-20
 
@@ -78,23 +84,24 @@ and this project adheres to [Semantic Versioning].
 [Scoop Extras Bucket]: https://github.com/ScoopInstaller/Extras
 
 <!-- Versions -->
-[unreleased]: https://github.com/twood-mcd/wellspring/compare/main...dev
-[1.1.1]: https://github.com/twood-mcd/wellspring/releases/v1.1.1
-[1.1.0]: https://github.com/twood-mcd/wellspring/releases/v1.1.0
-[1.0.0]: https://github.com/twood-mcd/wellspring/releases/v1.0.0
+[unreleased]: https://github.com/michaelcurrydesign/wellspring/compare/main...dev
+[1.1.2]: https://github.com/michaelcurrydesign/wellspring/releases/v1.1.2
+[1.1.1]: https://github.com/michaelcurrydesign/wellspring/releases/v1.1.1
+[1.1.0]: https://github.com/michaelcurrydesign/wellspring/releases/v1.1.0
+[1.0.0]: https://github.com/michaelcurrydesign/wellspring/releases/v1.0.0
 
 <!-- Issues -->
-[#16]: https://github.com/twood-mcd/Wellspring/issues/16
-[#15]: https://github.com/twood-mcd/Wellspring/issues/15
-[#14]: https://github.com/twood-mcd/Wellspring/issues/14
-[#13]: https://github.com/twood-mcd/Wellspring/issues/13
-[#12]: https://github.com/twood-mcd/Wellspring/issues/12
-[#11]: https://github.com/twood-mcd/Wellspring/issues/11
-[#10]: https://github.com/twood-mcd/Wellspring/issues/10
-[#9]:  https://github.com/twood-mcd/Wellspring/issues/9
-[#8]:  https://github.com/twood-mcd/Wellspring/issues/8
-[#7]:  https://github.com/twood-mcd/Wellspring/issues/7
-[#6]:  https://github.com/twood-mcd/Wellspring/issues/6
-[#5]:  https://github.com/twood-mcd/Wellspring/issues/5
-[#4]:  https://github.com/twood-mcd/Wellspring/issues/4
-[#3]:  https://github.com/twood-mcd/Wellspring/issues/3
+[#16]: https://github.com/michaelcurrydesign/Wellspring/issues/16
+[#15]: https://github.com/michaelcurrydesign/Wellspring/issues/15
+[#14]: https://github.com/michaelcurrydesign/Wellspring/issues/14
+[#13]: https://github.com/michaelcurrydesign/Wellspring/issues/13
+[#12]: https://github.com/michaelcurrydesign/Wellspring/issues/12
+[#11]: https://github.com/michaelcurrydesign/Wellspring/issues/11
+[#10]: https://github.com/michaelcurrydesign/Wellspring/issues/10
+[#9]:  https://github.com/michaelcurrydesign/Wellspring/issues/9
+[#8]:  https://github.com/michaelcurrydesign/Wellspring/issues/8
+[#7]:  https://github.com/michaelcurrydesign/Wellspring/issues/7
+[#6]:  https://github.com/michaelcurrydesign/Wellspring/issues/6
+[#5]:  https://github.com/michaelcurrydesign/Wellspring/issues/5
+[#4]:  https://github.com/michaelcurrydesign/Wellspring/issues/4
+[#3]:  https://github.com/michaelcurrydesign/Wellspring/issues/3
